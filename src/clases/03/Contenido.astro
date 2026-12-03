@@ -1,0 +1,98 @@
+---
+// Texto de la clase 3. Cada sección es un tema con su cita. Los enlaces internos pasan por url().
+import Modelos from '@/components/Modelos.astro';
+import { url } from '@/lib/url';
+---
+
+<section class="seccion">
+  <h3><small>El objetivo</small>Predecir el siguiente token</h3>
+  <p>Un modelo de lenguaje factoriza la probabilidad de una secuencia como producto de probabilidades condicionales, y se entrena minimizando la entropía cruzada entre su distribución sobre el siguiente token y el token real <a href="#ref-1">[1]</a> <a href="#ref-2">[2]</a>. La pérdida se mide en nats por token. Su exponencial es la perplejidad, que se lee como entre cuántos tokens duda el modelo. Un modelo que no sabe nada sobre el vocabulario de GPT-2 tiene perplejidad 50 257. Bajar la pérdida de 3 a 2,5 nats baja la perplejidad de 20 a 12. El orden de las fórmulas de esta clase sigue al de LLM Math <a href="#ref-37">[37]</a> y el recorrido general al de la lección 3 de CME 295 <a href="#ref-38">[38]</a>.</p>
+<pre class="codigo"><span class="k">def</span> log_softmax(logits):
+    z = logits - logits.max(-1, keepdims=<span class="k">True</span>)
+    <span class="k">return</span> z - np.log(np.exp(z).sum(-1, keepdims=<span class="k">True</span>))
+
+<span class="k">def</span> cross_entropy(logits, objetivos):
+    lp = log_softmax(logits)
+    <span class="k">return</span> -lp[np.arange(len(objetivos)), objetivos].mean()</pre>
+  <a class="codigo-link" href={url('codigo/03_perdida.py')}>codigo/03_perdida.py</a>
+  <p>El gradiente de la pérdida respecto a los logits es softmax menos one-hot. Sube el logit correcto y baja los demás en proporción a cuánto se les creía. Es barato y está acotado entre menos uno y uno <a href="#ref-3">[3]</a>.</p>
+</section>
+
+<section class="seccion">
+  <h3><small>Arrancar bien</small>Inicialización</h3>
+  <p>Si la varianza de las activaciones se multiplica por una constante en cada capa, tras veinte capas se ha ido a cero o a infinito. Glorot y Bengio proponen varianza 2 entre la suma de entradas y salidas para unidades tanh <a href="#ref-4">[4]</a>. He y colaboradores la corrigen a 2 sobre las entradas porque ReLU apaga la mitad de las unidades <a href="#ref-5">[5]</a>. En un Transformer el flujo residual acumula la salida de cada bloque, así que GPT-2 escala los pesos de las proyecciones residuales por uno sobre la raíz del número de capas al inicializar <a href="#ref-2">[2]</a>. Esa línea sigue tal cual en nanoGPT <a href="#ref-6">[6]</a>.</p>
+</section>
+
+<section class="seccion">
+  <h3><small>El optimizador</small>De SGD a AdamW</h3>
+  <p>SGD con momento acumula la dirección del gradiente <a href="#ref-7">[7]</a>. Adam mantiene además una media del gradiente al cuadrado por coordenada y divide por su raíz, lo que lo hace invariante a la escala del gradiente <a href="#ref-8">[8]</a>. AdamW saca el decaimiento de pesos fuera de ese cociente. Loshchilov y Hutter muestran que con L2 dentro de la pérdida la regularización pasa por el preacondicionador y su fuerza depende de la curvatura de cada coordenada <a href="#ref-9">[9]</a>. El script lo reproduce en una cuadrática de dos variables.</p>
+<pre class="codigo">m = b1 * m + (1 - b1) * g          <span class="c"># primer momento</span>
+v = b2 * v + (1 - b2) * g * g      <span class="c"># segundo momento</span>
+m_hat = m / (1 - b1 ** t)          <span class="c"># corrección de sesgo</span>
+v_hat = v / (1 - b2 ** t)
+w = w - lr * m_hat / (np.sqrt(v_hat) + eps)
+w = w - lr * wd * w                <span class="c"># AdamW, decaimiento aparte</span></pre>
+  <a class="codigo-link" href={url('codigo/03_adamw.py')}>codigo/03_adamw.py</a>
+  <div class="dato"><span class="n">β₂ 0,95</span><span class="t">GPT-3 y Llama usan β₁ 0,9, β₂ 0,95, ε 10⁻⁸, decaimiento de pesos 0,1 y recorte del gradiente a norma 1. Brown et al., 2020, apéndice B. Touvron et al., 2023, sección 2.3.</span></div>
+  <p>El paso tiene un techo. Cohen y colaboradores observan que con descenso por gradiente la curvatura máxima del hessiano sube hasta dos sobre el paso y se queda oscilando ahí, el borde de la estabilidad <a href="#ref-12">[12]</a>. El paso no solo decide la velocidad, decide a qué valle llegas. Esta parte toma la organización de las lecciones de optimizadores y paisajes de pérdida de CS312 <a href="#ref-29">[29]</a>.</p>
+</section>
+
+<section class="seccion">
+  <h3><small>Paso y lote</small>Programación del paso</h3>
+  <p>GPT-3 y Llama usan warmup lineal y decaimiento coseno hasta el 10 por ciento del pico <a href="#ref-10">[10]</a> <a href="#ref-11">[11]</a>. MiniCPM y Hägele y colaboradores proponen WSD, una fase estable larga seguida de un decaimiento corto, del orden del 10 por ciento final <a href="#ref-13">[13]</a> <a href="#ref-14">[14]</a>. La ventaja práctica es que desde un mismo checkpoint de la fase estable se pueden lanzar varios decaimientos y obtener modelos finales para distintas duraciones, lo que abarata ajustar leyes de escala. CS336 dedica a esto buena parte de su lección 11 <a href="#ref-28">[28]</a>.</p>
+  <a class="codigo-link" href={url('codigo/03_schedules.py')}>codigo/03_schedules.py</a>
+  <p>El tamaño de lote tiene un punto de rendimiento decreciente. McCandlish y colaboradores lo modelan con el lote crítico. Por debajo, doblar el lote casi divide los pasos por dos. Por encima solo gastas más cómputo por paso. Y el lote crítico sube a medida que baja la pérdida, por eso GPT-3 y Llama 3 lo aumentan durante el entrenamiento <a href="#ref-15">[15]</a> <a href="#ref-10">[10]</a> <a href="#ref-16">[16]</a>.</p>
+</section>
+
+<section class="seccion">
+  <h3><small>Leyes de escala</small>Cuánto cuesta y cuánto conviene</h3>
+  <p>El cómputo de un entrenamiento se aproxima bien con 6ND FLOPs, con N parámetros y D tokens. Dos FLOPs por parámetro y token hacia adelante, una multiplicación y una suma, y cuatro hacia atrás, porque se calculan dos gradientes <a href="#ref-17">[17]</a>. Llama 3 8B con 15 billones de tokens cuesta del orden de 7 por 10 elevado a 23 FLOPs.</p>
+  <p>Kaplan y colaboradores ajustan leyes de potencias para la pérdida en función de parámetros, datos y cómputo, con exponentes 0,076, 0,095 y 0,050, y concluyen que conviene gastar el cómputo sobre todo en crecer el modelo <a href="#ref-17">[17]</a>. Hoffmann y colaboradores repiten el análisis con tres métodos distintos y encuentran que parámetros y tokens deben crecer a la par, unos 20 tokens por parámetro. Chinchilla, con 70 B de parámetros y 1,4 billones de tokens, supera a Gopher, con 280 B y 300 mil millones, usando un presupuesto parecido, y pasa de 60,0 a 67,5 por ciento en MMLU <a href="#ref-18">[18]</a>.</p>
+  <div class="dato"><span class="n">20</span><span class="t">tokens por parámetro en el óptimo de cómputo de Chinchilla. Hoffmann et al., 2022, tablas 1 y 6. Besiroglu et al., 2024 reajustan el método 3 del paper y recuperan la misma cifra que los métodos 1 y 2.</span></div>
+  <p>Hay una lección metodológica en el medio. Las constantes del ajuste conjunto publicadas por Hoffmann dan un óptimo entre 50 y 100 tokens por parámetro, no 20. Besiroglu y colaboradores recuperan los datos de la figura y al reajustar obtienen constantes coherentes con los otros dos métodos <a href="#ref-19">[19]</a>. El script de la clase calcula el óptimo con ambos juegos de constantes y muestra además que al ajustar una ley de potencias en log-log hay que restar antes el término irreducible, o el exponente sale sesgado.</p>
+<pre class="codigo"><span class="k">def</span> perdida(N, D, c):
+    E, A, B, alpha, beta = c
+    <span class="k">return</span> E + A / N ** alpha + B / D ** beta
+
+<span class="k">for</span> C <span class="k">in</span> (1e21, 1e22, 1e23, 1e24):
+    Ns = np.logspace(8, 13, 4000)
+    Ds = C / (6 * Ns)
+    i = perdida(Ns, Ds, c).argmin()   <span class="c"># N*, D* para ese presupuesto</span></pre>
+  <a class="codigo-link" href={url('codigo/03_leyes_escala.py')}>codigo/03_leyes_escala.py</a>
+  <p>Óptimo para entrenar no es óptimo para usar. Casi todo el cómputo de un modelo desplegado es inferencia, y un modelo más chico y más entrenado sale más barato de servir. CS336 recoge la progresión, 2 tokens por parámetro en GPT-3, 20 en Chinchilla, 22 en LLaMA 65B, 29 en Llama 2 70B, 110 en Mistral 7B y 215 en Llama 3 70B <a href="#ref-27">[27]</a>. Llama 3 8B se entrena con 15 billones de tokens, casi 1 900 por parámetro <a href="#ref-16">[16]</a>, y Qwen3 con 36 billones <a href="#ref-20">[20]</a>.</p>
+  <Modelos slugs={['llama-3-8b', 'qwen3-8b', 'qwen3-0-6b']} />
+  <p class="cita">Llama 3 8B y la familia Qwen3 son ejemplos de sobreentrenamiento deliberado. Fichas de la galería de Raschka.</p>
+</section>
+
+<section class="seccion">
+  <h3><small>Los datos</small>De la web al corpus</h3>
+  <p>El grueso del preentrenamiento sale de Common Crawl tras extraer texto, filtrar por idioma y calidad, deduplicar y mezclar fuentes. FineWeb procesa 96 volcados y obtiene 15 billones de tokens. FineWeb-Edu selecciona 1,3 billones con un clasificador de contenido educativo entrenado con anotaciones de un LLM <a href="#ref-21">[21]</a>. Dolma publica 3 billones de tokens con la receta completa y OLMo añade código, checkpoints y curvas <a href="#ref-22">[22]</a> <a href="#ref-23">[23]</a>. Lee y colaboradores muestran que deduplicar reduce la memorización literal y mejora la perplejidad con el mismo cómputo <a href="#ref-24">[24]</a>. Muennighoff y colaboradores miden que, con datos limitados, hasta cuatro épocas dan casi la misma pérdida que datos nuevos y que después cada repetición vale menos <a href="#ref-25">[25]</a>. Las lecciones 13 y 14 de CS336 son la referencia extendida de esta parte <a href="#ref-28">[28]</a>.</p>
+  <Modelos slugs={['olmo-2-7b', 'olmo-3-7b', 'olmo-3-32b', 'smollm3-3b']} />
+  <p class="cita">OLMo 2, OLMo 3 y SmolLM3 publican datos, código y checkpoints intermedios. Son la receta completa para estudiar. Fichas de la galería de Raschka.</p>
+</section>
+
+<section class="seccion">
+  <h3><small>Estabilidad y precisión</small>Que la pérdida no se dispare</h3>
+  <p>Wortsman y colaboradores reproducen a pequeña escala dos inestabilidades de los modelos grandes. Los logits de atención crecen sin control y los logits de salida divergen. Los remedios son QK-norm, normalizar consultas y claves antes del producto, introducida en ViT-22B, y z-loss, un término de 10⁻⁴ por el logaritmo al cuadrado de la función de partición que PaLM añade para mantenerla cerca de uno <a href="#ref-26">[26]</a> <a href="#ref-30">[30]</a> <a href="#ref-31">[31]</a>. OLMo 2 adopta ambos. Qwen3 y Gemma 3 usan QK-norm <a href="#ref-23">[23]</a> <a href="#ref-32">[32]</a>.</p>
+  <Modelos slugs={['olmo-2-7b', 'qwen3-4b', 'gemma-3-270m']} />
+  <p>La precisión mixta entrena en bf16, que conserva el rango de fp32 con la mitad de bytes, y mantiene pesos maestros y optimizador en fp32 <a href="#ref-33">[33]</a> <a href="#ref-34">[34]</a>. DeepSeek-V3 va un paso más allá y entrena 671 B de parámetros con 14,8 billones de tokens en fp8, con un coste total de 2,788 millones de horas de GPU H800 <a href="#ref-35">[35]</a>.</p>
+  <Modelos slugs={['deepseek-v3']} />
+  <p>Para no ajustar los hiperparámetros en el modelo grande, muP parametriza la inicialización y el paso por capa en función del ancho de modo que el óptimo no se mueva al crecer. Yang y colaboradores ajustan los hiperparámetros de GPT-3 6,7 B en un proxy de 40 M de parámetros, con un 7 por ciento del cómputo de preentrenamiento, y mejoran el original <a href="#ref-36">[36]</a>. CS336 revisa qué partes de una receta moderna rompen muP, con el decaimiento de pesos fuerte como el caso más claro <a href="#ref-28">[28]</a>.</p>
+</section>
+
+<section class="seccion">
+  <h3><small>El mensaje</small>Una receta abierta, pieza por pieza</h3>
+  <table class="tabla">
+    <thead><tr><th>Decisión</th><th>Qué se usa</th><th>Quién lo midió</th></tr></thead>
+    <tbody>
+      <tr><td>Objetivo</td><td>entropía cruzada sobre el siguiente token</td><td>Radford 2019</td></tr>
+      <tr><td>Inicialización</td><td>varianza 2 sobre n y residual por 1 sobre raíz de N</td><td>He 2015, Radford 2019</td></tr>
+      <tr><td>Optimizador</td><td>AdamW, β₂ 0,95, decaimiento 0,1</td><td>Loshchilov 2019, Brown 2020</td></tr>
+      <tr><td>Paso</td><td>warmup y coseno, o WSD</td><td>Touvron 2023, Hägele 2024</td></tr>
+      <tr><td>Escala</td><td>20 tokens por parámetro o más</td><td>Hoffmann 2022</td></tr>
+      <tr><td>Datos</td><td>filtrar, deduplicar, hasta 4 épocas</td><td>Penedo 2024, Muennighoff 2023</td></tr>
+      <tr><td>Estabilidad</td><td>QK-norm, z-loss, bf16</td><td>Wortsman 2023, Chowdhery 2022</td></tr>
+    </tbody>
+  </table>
+  <p>Cada fila es un experimento publicado. Si no sabes de cuál sale un hiperparámetro, todavía no lo entiendes. La clase 6 es sobre cómo correr esos experimentos tú.</p>
+</section>

@@ -1,0 +1,125 @@
+---
+// Texto de la clase 5. Cada sección es un tema con su cita. Los enlaces internos pasan por url().
+import Modelos from '@/components/Modelos.astro';
+import { url } from '@/lib/url';
+---
+
+<section class="seccion">
+  <h3><small>Contar</small>Cuánto cuesta un token</h3>
+  <p>Cada parámetro hace una multiplicación y una suma en la pasada hacia adelante. Por eso un token de inferencia cuesta unos 2N FLOPs y un token de entrenamiento unos 6N, porque la pasada hacia atrás cuesta el doble que la de ida. Un modelo de 8 B de parámetros gasta 16 GFLOP por token generado y 48 por token entrenado, sin contar el término de atención que crece con el contexto <a href="#ref-1">[1]</a>.</p>
+  <p>Los bytes dependen de la precisión. En bf16 cada parámetro pesa 2 bytes, así que los 405 B de Llama 3 ocupan 810 GB solo en pesos, más de diez veces los 80 GB de una H100. Entrenar con Adam en precisión mixta cuesta 16 bytes por parámetro. Dos de pesos en fp16, dos de gradientes, cuatro de la copia maestra en fp32 y cuatro por cada uno de los dos momentos <a href="#ref-2">[2]</a> <a href="#ref-3">[3]</a>.</p>
+  <div class="dato"><span class="n">16 B</span><span class="t">bytes por parámetro para entrenar con Adam en precisión mixta, antes de las activaciones. Rajbhandari et al., 2020, Sección 3.1. Un modelo de 8 B pide 128 GB.</span></div>
+<pre class="codigo"><span class="k">def</span> flops_por_token(n):
+    <span class="k">return</span> 2 * n, 6 * n          <span class="c"># inferencia, entrenamiento</span>
+
+<span class="k">def</span> bytes_entrenamiento(n):
+    <span class="k">return</span> n * 16                <span class="c"># Adam, precisión mixta</span>
+
+<span class="k">def</span> kv_por_token(capas, kv_heads, d_cabeza, b=2):
+    <span class="k">return</span> 2 * capas * kv_heads * d_cabeza * b</pre>
+  <a class="codigo-link" href={url('codigo/05_memoria.py')}>codigo/05_memoria.py</a>
+</section>
+
+<section class="seccion">
+  <h3><small>La GPU</small>Jerarquía de memoria y roofline</h3>
+  <p>Una A100 tiene 20 MB de SRAM a 19 TB/s, 40 GB de HBM a 1,5 TB/s y detrás la DRAM de la CPU a 12,8 GB/s. Lo rápido es pequeño y un kernel rápido es el que mueve los datos lo menos posible entre niveles <a href="#ref-4">[4]</a>. La tendencia empeora. Gholami y colaboradores miden que el pico de FLOPS del hardware se multiplica por 3,0 cada dos años, el ancho de banda de DRAM por 1,6 y la interconexión por 1,4. En veinte años eso es 60 000 veces más cómputo y 100 veces más ancho de banda <a href="#ref-5">[5]</a>.</p>
+  <p>El modelo roofline lo resume en una línea. El rendimiento alcanzable es el mínimo entre el pico de cómputo y el ancho de banda multiplicado por la intensidad aritmética, que son los FLOPs que se hacen por cada byte leído. Una H100 SXM anuncia 989 TFLOPS en bf16 denso y 3,35 TB/s de HBM3, así que el punto de cruce está en unos 295 FLOP por byte. Generar un token con batch 1 hace 2 FLOP por cada 2 bytes de peso leídos, intensidad 1, y la GPU trabaja a menos del uno por ciento de su cómputo <a href="#ref-6">[6]</a> <a href="#ref-7">[7]</a>.</p>
+  <div class="dato"><span class="n">209</span><span class="t">tokens por segundo como techo para Llama 3 8B en bf16 sobre una H100, 3,35 TB/s divididos entre 16 GB de pesos. La fórmula es la 13.4 de LLM Math.</span></div>
+  <p>CS336 enumera los trucos para no esperar a la memoria. Menos precisión, fusión de operadores para no viajar a la HBM entre operaciones, recomputar activaciones en vez de guardarlas y trabajar por bloques que quepan en SRAM <a href="#ref-8">[8]</a>.</p>
+</section>
+
+<section class="seccion">
+  <h3><small>La atención</small>FlashAttention</h3>
+  <p>La atención ingenua escribe la matriz de puntuaciones de n por n en la HBM, la lee para el softmax, escribe las probabilidades y las vuelve a leer para multiplicar por V. Con 131 072 tokens esa matriz pesa 32 GiB por cabeza en bf16. FlashAttention parte Q, K y V en bloques que caben en SRAM y usa el softmax en línea de Milakov y Gimelshein, que corrige el máximo y la suma acumulados al avanzar. El resultado es exacto. BERT-large entrena 15 por ciento más rápido que el récord de MLPerf 1.1 y GPT-2 tres veces más rápido. FlashAttention-2 duplica la velocidad y alcanza entre 50 y 73 por ciento del pico teórico de una A100 <a href="#ref-4">[4]</a> <a href="#ref-9">[9]</a> <a href="#ref-10">[10]</a>.</p>
+<pre class="codigo">m, l, acc = -np.inf, 0.0, np.zeros(d)
+<span class="k">for</span> i <span class="k">in</span> range(0, n, bloque):
+    s = K[i:i+bloque] @ q / np.sqrt(d)
+    m_nuevo = max(m, s.max())
+    factor = np.exp(m - m_nuevo)    <span class="c"># corrige lo acumulado</span>
+    p = np.exp(s - m_nuevo)
+    l = l * factor + p.sum()
+    acc = acc * factor + p @ V[i:i+bloque]
+    m = m_nuevo
+salida = acc / l</pre>
+  <a class="codigo-link" href={url('codigo/05_online_softmax.py')}>codigo/05_online_softmax.py</a>
+</section>
+
+<section class="seccion">
+  <h3><small>La cache</small>KV cache y cómo encogerla</h3>
+  <p>Generar el token t exige las claves y los valores de los t anteriores. Guardarlos evita recalcularlos y cuesta 2 por capas por cabezas KV por dimensión de cabeza por bytes, por cada token. Llama 3 8B, con 32 capas y 8 cabezas KV de 128 en bf16, guarda 128 KiB por token y 1 GiB a 8192 tokens. Con las 32 cabezas de consulta como cabezas KV serían 512 KiB. GQA divide la cache por el cociente entre cabezas de consulta y cabezas KV <a href="#ref-11">[11]</a> <a href="#ref-12">[12]</a>.</p>
+  <p>MLA va más lejos. DeepSeek V3 guarda por capa un vector latente de 512 más 64 dimensiones de posición y queda en 68,6 KiB por token con 61 capas <a href="#ref-13">[13]</a>. La ventana deslizante recorta por otro lado. Gemma 3 alterna cinco capas locales de 1024 tokens por cada global y según su informe técnico la sobrecarga de la KV cache baja de 60 por ciento a menos de 15 <a href="#ref-14">[14]</a>. El script de la clase lo reproduce. Gemma 3 27B a 131 072 tokens pesaría 62 GiB con todas las capas globales y pesa 10,4 GiB con la ventana.</p>
+  <table class="tabla">
+    <thead><tr><th>Modelo</th><th>KiB por token</th><th>Por qué</th></tr></thead>
+    <tbody>
+      <tr><td>OLMo 3 7B</td><td>512</td><td>MHA, todas las cabezas guardan KV</td></tr>
+      <tr><td>Gemma 3 27B</td><td>496</td><td>16 cabezas KV y 62 capas, la ventana lo reduce en la práctica</td></tr>
+      <tr><td>Llama 3 8B</td><td>128</td><td>GQA con 8 cabezas KV</td></tr>
+      <tr><td>DeepSeek V3</td><td>68,6</td><td>MLA, vector latente comprimido</td></tr>
+      <tr><td>GPT-OSS 20B</td><td>48</td><td>GQA, cabezas de 64 y ventana alterna</td></tr>
+      <tr><td>Kimi Linear 48B-A3B</td><td>7,9</td><td>atención lineal en 3 de cada 4 capas</td></tr>
+    </tbody>
+  </table>
+  <p class="cita">Columna KV cache de la LLM Architecture Gallery de Sebastian Raschka <a href="#ref-26">[26]</a>.</p>
+  <Modelos slugs={['llama-3-8b', 'qwen3-8b', 'deepseek-v3', 'gemma-3-27b', 'gpt-oss-20b', 'kimi-linear-48b-a3b']} />
+</section>
+
+<section class="seccion">
+  <h3><small>Servir</small>PagedAttention, prefill y decode</h3>
+  <p>Kwon y colaboradores midieron que en los sistemas de servicio anteriores a vLLM solo entre 20 y 38 por ciento de la memoria de KV cache guardaba tokens reales. El resto era reserva fija y fragmentación. PagedAttention la organiza en bloques de tamaño fijo con una tabla de páginas, como la memoria virtual de un sistema operativo, y vLLM multiplica el rendimiento por 2 a 4 frente a FasterTransformer y Orca <a href="#ref-15">[15]</a>.</p>
+  <p>El prefill procesa todo el prompt en una matmul grande y está limitado por cómputo. El decode produce un token por lectura completa de pesos y cache y está limitado por memoria. Orca introduce el batching continuo, que añade y quita secuencias en cada iteración en lugar de esperar a que termine el lote <a href="#ref-16">[16]</a>.</p>
+  <div class="dato"><span class="n">20 a 38 %</span><span class="t">de la memoria de KV cache usada para tokens reales en los sistemas anteriores a PagedAttention. Kwon et al., 2023, Figura 2.</span></div>
+</section>
+
+<section class="seccion">
+  <h3><small>Más tokens por pasada</small>Decodificación especulativa y MTP</h3>
+  <p>Un modelo borrador q propone varios tokens y el modelo objetivo p los verifica en una sola pasada. Se acepta cada token con probabilidad min(1, p/q) y, si se rechaza, se muestrea del residuo normalizado max(0, p menos q). La salida sigue exactamente p, así que la velocidad no cuesta calidad. Leviathan, Kalman y Matias miden 2 a 3 veces más velocidad en T5-XXL y Chen y colaboradores 2 a 2,5 veces en Chinchilla 70B. Con gamma borradores y tasa de aceptación alfa, cada llamada al modelo grande produce (1 menos alfa elevado a gamma más 1) entre (1 menos alfa) tokens <a href="#ref-17">[17]</a> <a href="#ref-18">[18]</a>.</p>
+<pre class="codigo"><span class="k">def</span> aceptar(x, p, q):
+    <span class="k">if</span> rng.random() &lt; min(1.0, p[x] / q[x]):
+        <span class="k">return</span> x, True
+    residuo = np.maximum(0.0, p - q)
+    <span class="k">return</span> rng.choice(len(p), p=residuo / residuo.sum()), False</pre>
+  <a class="codigo-link" href={url('codigo/05_especulativa.py')}>codigo/05_especulativa.py</a>
+  <p>DeepSeek V3 entrena un módulo ligero de predicción multi-token que en inferencia hace de borrador. El segundo token se acepta entre 85 y 90 por ciento de las veces y el modelo genera 1,8 veces más tokens por segundo <a href="#ref-13">[13]</a> <a href="#ref-19">[19]</a>.</p>
+  <Modelos slugs={['deepseek-v3', 'deepseek-v3-2', 'glm-4-5-355b', 'qwen3-next-80b-a3b']} />
+</section>
+
+<section class="seccion">
+  <h3><small>Menos bits</small>Cuantización</h3>
+  <p>Cuantizar es cambiar la escala. Con absmax simétrico la escala es el mayor valor absoluto dividido entre 127 para int8, cada peso se redondea a su múltiplo y se recupera multiplicando. En una fila gaussiana de pesos el error relativo en int8 es 0,9 por ciento. El problema son los valores atípicos. Un solo peso 25 veces mayor que la desviación estira la escala y en int4 el error pasa de 16 a 83 por ciento. Dettmers y colaboradores observan que a partir de 6,7 B de parámetros emergen dimensiones con valores enormes, las guardan aparte en fp16 y el resto va en int8 sin perder nada hasta 175 B <a href="#ref-20">[20]</a> <a href="#ref-21">[21]</a>.</p>
+  <p>Una escala por cada 64 pesos, como en QLoRA, limita el daño de cada atípico a su bloque y cuesta 0,25 bits por peso con escalas en fp16 <a href="#ref-22">[22]</a>. GPTQ corrige el error peso a peso con información de segundo orden y cuantiza 175 B a 3 o 4 bits en unas cuatro horas de GPU <a href="#ref-23">[23]</a>. AWQ protege el uno por ciento de pesos que más activación reciben sin reentrenar <a href="#ref-24">[24]</a>. GPT-OSS guarda los expertos en MXFP4, punto flotante de 4 bits con una escala por bloque de 32, y así el modelo de 120 B cabe en una GPU de 80 GB y el de 20 B en 16 GB <a href="#ref-25">[25]</a>.</p>
+<pre class="codigo"><span class="k">def</span> cuantizar(x, bits):
+    qmax = 2 ** (bits - 1) - 1
+    s = np.abs(x).max() / qmax      <span class="c"># una escala por fila o por bloque</span>
+    <span class="k">return</span> np.round(x / s), s</pre>
+  <a class="codigo-link" href={url('codigo/05_cuantizacion.py')}>codigo/05_cuantizacion.py</a>
+  <p>También se entrena en pocos bits. DeepSeek V3 es el primer modelo abierto de su escala entrenado en fp8, con matmuls en fp8, acumulación en fp32 y escalas finas por bloques de 128. Son 671 B de parámetros, 14,8 T de tokens y 2,788 millones de horas de H800 <a href="#ref-13">[13]</a>.</p>
+  <Modelos slugs={['gpt-oss-20b', 'gpt-oss-120b', 'qwen3-0-6b', 'gemma-3-270m']} />
+</section>
+
+<section class="seccion">
+  <h3><small>Muchas GPUs</small>Paralelismo</h3>
+  <p>Llama 3 405B necesita 810 GB solo para los pesos en bf16 y unos 6,5 TB para entrenar. Se entrenó en 16 000 H100 con paralelismo en cuatro dimensiones, tensor, pipeline, contexto y datos <a href="#ref-3">[3]</a>.</p>
+  <ul>
+    <li><strong>Datos y ZeRO.</strong> Cada GPU procesa un trozo del lote con una copia completa y hace un all-reduce de gradientes por paso. ZeRO reparte entre las GPUs primero el estado del optimizador, luego los gradientes y luego los pesos. La etapa 3 es lo que PyTorch llama FSDP. Con 8 GPUs los 16 bytes por parámetro bajan a 2 <a href="#ref-2">[2]</a>.</li>
+    <li><strong>Tensor.</strong> Megatron-LM parte la primera matriz del MLP por columnas y la segunda por filas, de modo que basta una comunicación hacia adelante y otra hacia atrás por bloque. Se usa dentro del nodo, sobre NVLink <a href="#ref-27">[27]</a>.</li>
+    <li><strong>Pipeline.</strong> GPipe pone capas distintas en GPUs distintas y parte el lote en microlotes. La burbuja de ocio es aproximadamente (K menos 1) entre (M más K menos 1) con K etapas y M microlotes. Con 4 y 4 es 43 por ciento, con 32 microlotes baja a 9 <a href="#ref-28">[28]</a> <a href="#ref-29">[29]</a>.</li>
+    <li><strong>Expertos.</strong> En un MoE cada GPU aloja unos expertos y los tokens viajan al suyo con un all-to-all. DeepSeek V3 tiene 256 expertos enrutados por capa y activa 8 <a href="#ref-13">[13]</a> <a href="#ref-30">[30]</a>.</li>
+  </ul>
+  <p>Triton permite escribir el kernel por bloques en Python y deja al compilador la memoria compartida y los hilos. Es la herramienta con la que CS336 pide implementar FlashAttention-2 en su segunda tarea <a href="#ref-31">[31]</a> <a href="#ref-8">[8]</a>.</p>
+  <Modelos slugs={['qwen3-30b-a3b', 'llama-4-maverick', 'mistral-small-3-1-24b']} />
+</section>
+
+<section class="seccion">
+  <h3><small>El mensaje</small>Mide bytes antes que FLOPs</h3>
+  <table class="tabla">
+    <thead><tr><th>Técnica</th><th>Qué deja de mover</th><th>Modelo donde verla</th></tr></thead>
+    <tbody>
+      <tr><td>FlashAttention</td><td>la matriz n por n</td><td>cualquiera, en el kernel</td></tr>
+      <tr><td>GQA, MLA, ventana</td><td>claves y valores</td><td>Llama 3, DeepSeek V3, Gemma 3</td></tr>
+      <tr><td>PagedAttention</td><td>cache reservada y vacía</td><td>vLLM con cualquier modelo</td></tr>
+      <tr><td>Especulativa, MTP</td><td>lecturas de pesos por token</td><td>DeepSeek V3</td></tr>
+      <tr><td>Cuantización</td><td>bytes por peso</td><td>GPT-OSS, GGUF</td></tr>
+      <tr><td>ZeRO, tensor, pipeline</td><td>lo que no cabe en una GPU</td><td>Llama 3 405B</td></tr>
+    </tbody>
+  </table>
+</section>

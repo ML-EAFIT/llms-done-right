@@ -1,0 +1,682 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{../tema/beamerthemeldr}
+
+\title{Post-training y aprendizaje por refuerzo}
+\subtitle{LLMs Done Right. Clase 4 de 6}
+\author{Jerónimo Hoyos Botero}
+\figuraportada{%
+\begin{tikzpicture}[scale=0.8]
+  \node[circle,draw=ldrnavy,fill=ldrsky,minimum size=14mm] (pi) at (0,0) {$\pi_\theta$};
+  \node[circle,draw=ldrnavy,fill=ldrsky,minimum size=14mm] (r) at (3.2,0) {$r$};
+  \draw[-{Stealth},ldrnavy,thick] (pi) to[bend left=35] node[above,font=\scriptsize] {$y\sim\pi_\theta$} (r);
+  \draw[-{Stealth},ldrorange,thick] (r) to[bend left=35] node[below,font=\scriptsize] {$\nabla_\theta$} (pi);
+\end{tikzpicture}}
+
+\begin{document}
+\begin{frame}[plain]\titlepage\end{frame}
+
+\begin{frame}{De dónde sale esta clase}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\small
+\begin{itemize}
+\item \textbf{CME 295} Lectures 3 y 4, Stanford
+\item \textbf{CS336} Lectures 15 y 16, Stanford
+\item \textbf{CS312} Deep Learning Alchemy, Lecture 12
+\item \textbf{LLM Math}, secciones 16 a 18
+\item \textbf{LLM Architecture Gallery}, Sebastian Raschka
+\end{itemize}
+\column{0.46\textwidth}
+\begin{nota}[Regla del curso]
+Cada dato viene de un paper. Cada concepto se asocia a un modelo real que puedes correr en tu máquina.
+\end{nota}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Las seis clases}
+\centering
+\begin{tikzpicture}[x=2.25cm,every node/.style={align=center}]
+\foreach \i/\t/\c/\d in {1/Redes y\\historia/white/ldrink,2/Arquitecturas/white/ldrink,3/Entrenamiento/white/ldrink,4/Post-training\\y RL/ldrnavy/white,5/LLM\\systems/white/ldrink,6/Experimentación/white/ldrink}{
+  \node[draw=ldrline,fill=\c,text=\d,minimum width=2cm,minimum height=1.5cm,font=\small] (n\i) at (\i,0) {\t};
+  \node[above=1mm of n\i,font=\scriptsize\color{ldrgrey}] {0\i};}
+\foreach \i [evaluate=\i as \j using int(\i+1)] in {1,...,5}\draw[-{Stealth},ldrgrey] (n\i)--(n\j);
+\end{tikzpicture}
+\vspace{6mm}
+\mensaje{Hoy. De predecir el siguiente token a optimizar un objetivo}
+\end{frame}
+
+% =====================================================================
+\seccion{Por qué no basta predecir}{%
+\begin{tikzpicture}[scale=0.8]
+  \foreach \i in {0,1,2,3}{\node[draw=white,thick,minimum size=7mm,inner sep=0] (t\i) at (\i*1.1,0) {};}
+  \node[draw=white,dashed,thick,minimum size=7mm,inner sep=0] (t4) at (4.4,0) {\color{white}?};
+\end{tikzpicture}}
+
+\begin{frame}{El preentrenamiento aprende a completar}
+\begin{columns}[T]
+\column{0.55\textwidth}
+\begin{tikzpicture}[every node/.style={font=\small}]
+  \node[draw=ldrline,fill=ldrsky,text width=52mm,align=left,inner sep=2mm] (p) {Explica qué es un Transformer.};
+  \node[draw=ldrline,fill=white,text width=52mm,align=left,inner sep=2mm,below=3mm of p] (c) {Explica qué es una red neuronal. Explica qué es backpropagation. Explica qué es...};
+  \node[left=1mm of p,font=\scriptsize\color{ldrgrey}] {prompt};
+  \node[left=1mm of c,font=\scriptsize\color{ldrgrey}] {GPT-3};
+\end{tikzpicture}
+\column{0.42\textwidth}
+\begin{tarjeta}{Lo que optimiza}
+$\max\sum_t\log p(x_t\mid x_{<t})$ sobre texto de internet. La continuación más probable no es la respuesta más útil.
+\end{tarjeta}
+\end{columns}
+\fuente{Brown et al., 2020. Language models are few-shot learners. NeurIPS. Ouyang et al., 2022, Sección 1}
+\end{frame}
+
+\begin{frame}{2022. Un 1,3B alineado gana a un 175B}
+\begin{columns}[T]
+\column{0.55\textwidth}
+\begin{tikzpicture}
+\begin{axis}[width=7.4cm,height=5cm,xbar,bar width=6mm,xlabel={\scriptsize preferencia frente a GPT-3 175B con prompt},symbolic y coords={{GPT-3 175B},{SFT 1.3B},{InstructGPT 1.3B},{InstructGPT 175B}},ytick={{GPT-3 175B},{SFT 1.3B},{InstructGPT 1.3B},{InstructGPT 175B}},y tick label style={font=\scriptsize},x tick label style={font=\scriptsize},xmin=0,xmax=1,enlarge y limits=0.25]
+\addplot[fill=ldrline,draw=none] coordinates {(0.5,{GPT-3 175B})};
+\addplot[fill=ldrnavy,draw=none] coordinates {(0.52,{SFT 1.3B}) (0.6,{InstructGPT 1.3B}) (0.72,{InstructGPT 175B})};
+\end{axis}
+\end{tikzpicture}
+\column{0.42\textwidth}
+\begin{tarjeta}{Dato}
+Los etiquetadores prefieren las salidas de InstructGPT 1,3B a las de GPT-3 175B, cien veces más grande.
+\end{tarjeta}
+\begin{alerta}
+Valores aproximados leídos de la Figura 1 del paper.
+\end{alerta}
+\end{columns}
+\fuente{Ouyang et al., 2022. Training language models to follow instructions with human feedback. NeurIPS, Figura 1}
+\end{frame}
+
+\begin{frame}{Las tres etapas de InstructGPT}
+\centering
+\begin{tikzpicture}[node distance=9mm,every node/.style={font=\small,align=center}]
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=34mm,minimum height=16mm] (a) {SFT\\[1mm]{\scriptsize demostraciones humanas}};
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=34mm,minimum height=16mm,right=of a] (b) {Modelo de recompensa\\[1mm]{\scriptsize comparaciones por pares}};
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=34mm,minimum height=16mm,right=of b] (c) {RL con PPO\\[1mm]{\scriptsize maximizar $r$ sin alejarse}};
+  \draw[-{Stealth},ldrnavy] (a)--(b); \draw[-{Stealth},ldrnavy] (b)--(c);
+  \node[below=2mm of a,font=\scriptsize\color{ldrgrey}] {13 k prompts};
+  \node[below=2mm of b,font=\scriptsize\color{ldrgrey}] {33 k prompts};
+  \node[below=2mm of c,font=\scriptsize\color{ldrgrey}] {31 k prompts};
+\end{tikzpicture}
+\vspace{5mm}
+\mensaje{Tres etapas. Las dos últimas son el tema de hoy}
+\fuente{Ouyang et al., 2022, Figura 2 y Tabla 6. Esquema tomado de CME 295, Lecture 3}
+\end{frame}
+
+% =====================================================================
+\seccion{Ajuste supervisado}{%
+\begin{tikzpicture}[scale=0.8]
+  \node[draw=white,thick,text width=28mm,align=left,inner sep=2mm,font=\scriptsize\color{white}] at (0,0) {usuario\\ ...\\ asistente\\ ...};
+\end{tikzpicture}}
+
+\begin{frame}{2022. Instrucciones en lenguaje natural}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{tikzpicture}[scale=0.85,every node/.style={font=\scriptsize}]
+  \foreach \i/\t in {0/traducción,1/resumen,2/sentimiento,3/QA}{\node[draw=ldrline,fill=ldrsky,minimum width=22mm,minimum height=6mm] (d\i) at (0,-\i*0.8) {\t};}
+  \node[draw=ldrnavy,fill=white,minimum width=22mm,minimum height=14mm,align=center] (m) at (4,-1.2) {modelo\\137 B};
+  \foreach \i in {0,1,2,3}\draw[-{Stealth},ldrnavy] (d\i)--(m);
+  \node[draw=ldrorange,thick,fill=white,minimum width=22mm,minimum height=6mm] (n) at (4,-3.3) {tarea nueva};
+  \draw[-{Stealth},ldrorange,thick] (m)--(n);
+  \node[below=1mm of d3,font=\scriptsize\color{ldrgrey},align=center] {62 datasets como instrucciones};
+\end{tikzpicture}
+\column{0.46\textwidth}
+\begin{tarjeta}{FLAN}
+Entrenar con muchas tareas escritas como instrucciones mejora el rendimiento en tareas que no se vieron.
+\end{tarjeta}
+\begin{tarjeta}{La forma importa}
+El mismo dato con una plantilla de instrucción enseña a obedecer, no solo a completar.
+\end{tarjeta}
+\end{columns}
+\fuente{Wei et al., 2022. Finetuned language models are zero-shot learners. ICLR}
+\end{frame}
+
+\begin{frame}{2023. Mil ejemplos bastan para el formato}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{tikzpicture}
+\begin{axis}[width=6.4cm,height=5cm,xbar,bar width=6mm,xlabel={\scriptsize ejemplos de SFT (escala log)},xmode=log,symbolic y coords={{LIMA},{Alpaca},{InstructGPT SFT}},ytick=data,y tick label style={font=\scriptsize},x tick label style={font=\scriptsize},point meta=rawx,nodes near coords={\pgfmathprintnumber[fixed,precision=0]{\pgfplotspointmeta}},every node near coord/.append style={font=\scriptsize},enlarge y limits=0.3,xmin=100,xmax=200000]
+\addplot[fill=ldrnavy,draw=none] coordinates {(1000,{LIMA}) (52000,{Alpaca}) (13000,{InstructGPT SFT})};
+\end{axis}
+\end{tikzpicture}
+\column{0.46\textwidth}
+\begin{tarjeta}{Hipótesis de alineación superficial}
+El conocimiento ya está en el preentrenamiento. El SFT enseña sobre todo el formato y el estilo de la respuesta.
+\end{tarjeta}
+\begin{tarjeta}{Dato}
+LLaMA 65B con 1000 ejemplos cuidados compite con modelos entrenados con mucho más.
+\end{tarjeta}
+\end{columns}
+\fuente{Zhou et al., 2023. LIMA. Less is more for alignment. NeurIPS. Taori et al., 2023. Alpaca. Ouyang et al., 2022, Tabla 6}
+\end{frame}
+
+\begin{frame}[fragile]{La pérdida solo sobre la respuesta}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{codigo}
+# plantilla de chat y máscara de pérdida
+texto = ("<|user|>Explica RoPE<|end|>"
+         "<|assistant|>RoPE rota...<|end|>")
+ids = tokenizar(texto)
+mascara = np.zeros(len(ids))
+mascara[inicio_asistente:] = 1.0
+
+perdida = -(mascara * log_p[ids]).sum()
+perdida /= mascara.sum()
+\end{codigo}
+\column{0.46\textwidth}
+\begin{tarjeta}{Qué cambia respecto al preentrenamiento}
+Misma pérdida de siguiente token. Solo cuentan los tokens que escribió el asistente.
+\end{tarjeta}
+\begin{tarjeta}{Qué no cambia}
+Sigue siendo imitación. El modelo nunca ve sus propios errores.
+\end{tarjeta}
+\end{columns}
+\fuente{Práctica estándar documentada en Ouyang et al., 2022 y en CS336, Lecture 15}
+\end{frame}
+
+\begin{frame}[fragile]{2021. LoRA. Adaptar con rango bajo}
+\begin{columns}[T]
+\column{0.48\textwidth}
+\begin{tikzpicture}[scale=0.75,every node/.style={font=\small}]
+  \draw[ldrnavy,fill=ldrsky] (0,0) rectangle (3,3); \node at (1.5,1.5) {$W$ congelada};
+  \node at (3.6,1.5) {$+$};
+  \draw[ldrorange,fill=white] (4.2,0) rectangle (4.7,3); \node[below,font=\scriptsize] at (4.45,0) {$B$};
+  \draw[ldrorange,fill=white] (5,2.5) rectangle (8,3); \node[right,font=\scriptsize] at (8,2.75) {$A$};
+  \node[font=\scriptsize\color{ldrgrey}] at (6.5,1.2) {$r\ll d$};
+  \node[font=\scriptsize\color{ldrgrey}] at (1.5,-0.5) {$d\times d$};
+\end{tikzpicture}
+\[ h = Wx + BAx,\qquad B\in\mathbb{R}^{d\times r},\ A\in\mathbb{R}^{r\times d} \]
+\column{0.5\textwidth}
+\begin{codigo}
+d, r = 4096, 8
+A = rng.normal(size=(r, d)) / np.sqrt(d)
+B = np.zeros((d, r))   # arranque en cero
+params = A.size + B.size   # 65 536
+# frente a d*d = 16 777 216, un 0,39 %
+\end{codigo}
+\begin{tarjeta}{Dato}
+En GPT-3 175B reduce los parámetros entrenables unas 10 000 veces y la memoria de GPU unas 3 veces.
+\end{tarjeta}
+\end{columns}
+\fuente{Hu et al., 2022. LoRA. Low-rank adaptation of large language models. ICLR, resumen}
+\end{frame}
+
+\begin{frame}{2023. QLoRA. Un 65B en una sola GPU}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{tikzpicture}
+\begin{axis}[width=7.6cm,height=5cm,ybar,bar width=9mm,ylabel={\scriptsize GB por parámetro, aproximado},symbolic x coords={FP16,Int8,NF4},xtick=data,x tick label style={font=\scriptsize},y tick label style={font=\scriptsize},ymin=0,ymax=2.4,nodes near coords,every node near coord/.append style={font=\scriptsize}]
+\addplot[fill=ldrnavy,draw=none] coordinates {(FP16,2) (Int8,1) (NF4,0.5)};
+\end{axis}
+\end{tikzpicture}
+\column{0.46\textwidth}
+\begin{tarjeta}{Idea}
+Pesos base en 4 bits con el tipo NormalFloat, adaptadores LoRA en 16 bits y cuantización doble.
+\end{tarjeta}
+\begin{tarjeta}{Dato}
+Ajuste fino de un modelo de 65B en una GPU de 48 GB sin perder rendimiento frente a 16 bits.
+\end{tarjeta}
+\end{columns}
+\fuente{Dettmers et al., 2023. QLoRA. Efficient finetuning of quantized LLMs. NeurIPS, resumen}
+\end{frame}
+
+% =====================================================================
+\seccion{Aprender de una recompensa}{%
+\begin{tikzpicture}[scale=0.8]
+  \node[draw=white,thick,minimum width=14mm,minimum height=8mm,font=\scriptsize\color{white}] (a) at (0,0.8) {$y_1$};
+  \node[draw=white,thick,minimum width=14mm,minimum height=8mm,font=\scriptsize\color{white}] (b) at (0,-0.8) {$y_2$};
+  \node[font=\color{white}] at (1.6,0) {$\succ$};
+\end{tikzpicture}}
+
+\begin{frame}{Preferencias por pares}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\[ P(y_w\succ y_l\mid x)=\sigma\big(r(x,y_w)-r(x,y_l)\big) \]
+\[ \mathcal{L}_{RM}=-\log\sigma\big(r_\phi(x,y_w)-r_\phi(x,y_l)\big) \]
+\column{0.46\textwidth}
+\begin{tarjeta}{Bradley y Terry, 1952}
+Modelo de comparaciones por pares. Cada opción tiene una puntuación latente y la probabilidad de ganar es la sigmoide de la diferencia.
+\end{tarjeta}
+\begin{tarjeta}{Por qué pares}
+Comparar es más fiable que puntuar. Christiano y colaboradores lo llevan al RL profundo en 2017.
+\end{tarjeta}
+\end{columns}
+\fuente{Bradley y Terry, 1952. Biometrika 39. Christiano et al., 2017. NeurIPS. Stiennon et al., 2020. NeurIPS}
+\end{frame}
+
+\begin{frame}{El objetivo de RLHF}
+\[ \max_\theta\ \mathbb{E}_{x\sim D,\ y\sim\pi_\theta(\cdot\mid x)}\big[r_\phi(x,y)\big]\;-\;\beta\,\mathbb{D}_{KL}\big[\pi_\theta(\cdot\mid x)\,\|\,\pi_{ref}(\cdot\mid x)\big] \]
+\vspace{3mm}
+\begin{columns}[T]
+\column{0.48\textwidth}
+\begin{tarjeta}{Primer término}
+Generar respuestas que el modelo de recompensa puntúe alto.
+\end{tarjeta}
+\column{0.48\textwidth}
+\begin{tarjeta}{Segundo término}
+No alejarse del modelo de referencia. Sin él, la política explota los errores de $r_\phi$.
+\end{tarjeta}
+\end{columns}
+\fuente{Ouyang et al., 2022, ecuación 2. Stiennon et al., 2020}
+\end{frame}
+
+\begin{frame}[fragile]{1992. El gradiente de la política}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\[ \nabla_\theta J=\mathbb{E}_{y\sim\pi_\theta}\big[(r(y)-b)\,\nabla_\theta\log\pi_\theta(y)\big] \]
+\begin{tarjeta}{Lectura}
+Subir la probabilidad de lo que salió bien, bajar la de lo que salió mal, en proporción a cuánto.
+\end{tarjeta}
+\column{0.48\textwidth}
+\begin{codigo}
+def grad_log_pi(theta, a):
+    p = softmax(theta)
+    g = -p
+    g[a] += 1.0
+    return g
+
+a = rng.choice(K, p=softmax(theta))
+r = recompensa(a)
+g = grad_log_pi(theta, a)
+theta += eta * (r - b) * g
+\end{codigo}
+\end{columns}
+\fuente{Williams, 1992. Simple statistical gradient-following algorithms for connectionist reinforcement learning. Machine Learning 8}
+\end{frame}
+
+\begin{frame}{El baseline no cambia la respuesta, cambia la varianza}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{tikzpicture}
+\begin{axis}[width=7.6cm,height=5cm,ybar,bar width=12mm,ylabel={\scriptsize norma media del gradiente},symbolic x coords={sin baseline,con baseline},xtick=data,x tick label style={font=\scriptsize},y tick label style={font=\scriptsize},ymin=0,nodes near coords,every node near coord/.append style={font=\scriptsize}]
+\addplot[fill=ldrnavy,draw=none] coordinates {(sin baseline,0.68) (con baseline,0.15)};
+\end{axis}
+\end{tikzpicture}
+\column{0.46\textwidth}
+\begin{tarjeta}{Por qué es válido}
+\centering\scriptsize $\mathbb{E}_{y\sim\pi_\theta}[b\,\nabla\log\pi_\theta(y)]=b\,\nabla\!\sum_y\pi_\theta(y)=0$\\[1mm]
+\raggedright para cualquier $b$ que no dependa de $y$.
+\end{tarjeta}
+\begin{tarjeta}{Ventaja}
+$A=r-b$. Con un crítico $V(x)$ como baseline se llega a actor y crítico.
+\end{tarjeta}
+\end{columns}
+\fuente{Sutton y Barto, 2018. Reinforcement learning, cap. 13. Números de codigo/04\_reinforce\_bandido.py con 5 brazos}
+\end{frame}
+
+\begin{frame}{2017. PPO recorta el ratio}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{tikzpicture}
+\begin{axis}[width=7.6cm,height=5cm,xlabel={\scriptsize $\rho=\pi_\theta/\pi_{old}$},ylabel={\scriptsize objetivo con $A>0$},domain=0.5:1.6,samples=60,x tick label style={font=\scriptsize},y tick label style={font=\scriptsize},legend style={draw=none,font=\scriptsize,at={(0.02,0.98)},anchor=north west}]
+\addplot[ldrgrey,dashed,thick] {x}; \addlegendentry{$\rho A$}
+\addplot[ldrnavy,thick] {min(x,1.2)}; \addlegendentry{recortado, $\epsilon=0{,}2$}
+\end{axis}
+\end{tikzpicture}
+\column{0.46\textwidth}
+\[ \mathcal{L}=\mathbb{E}\big[\min(\rho A,\ \mathrm{clip}(\rho,1-\epsilon,1+\epsilon)A)\big] \]
+\begin{tarjeta}{Qué logra}
+Varias épocas sobre los mismos rollouts sin que la política se vaya lejos. Más allá del recorte, el gradiente es cero.
+\end{tarjeta}
+\end{columns}
+\fuente{Schulman et al., 2017. Proximal policy optimization algorithms. arXiv 1707.06347, ecuación 7}
+\end{frame}
+
+\begin{frame}{La recompensa se puede sobreoptimizar}
+\begin{columns}[T]
+\column{0.55\textwidth}
+\begin{tikzpicture}
+\begin{axis}[width=8cm,height=5.2cm,xlabel={\scriptsize $\sqrt{\mathrm{KL}(\pi\,\|\,\pi_{ref})}$},ylabel={\scriptsize recompensa},domain=0:10,samples=80,ticks=none,x tick label style={font=\scriptsize},legend style={draw=none,font=\scriptsize,at={(0.98,0.05)},anchor=south east}]
+\addplot[ldrgrey,dashed,thick] {1.6*ln(1+x)}; \addlegendentry{proxy, el RM entrenado}
+\addplot[ldrnavy,thick] {1.6*ln(1+x)-0.045*x*x}; \addlegendentry{oro, el RM grande}
+\end{axis}
+\end{tikzpicture}
+\column{0.42\textwidth}
+\begin{tarjeta}{Experimento}
+Un modelo de recompensa de oro juega el papel de humano. El proxy sube siempre. El oro sube y luego cae.
+\end{tarjeta}
+\begin{tarjeta}{Lectura}
+La KL es la unidad natural de cuánto se ha optimizado. Formas ilustrativas, no datos.
+\end{tarjeta}
+\end{columns}
+\fuente{Gao, Schulman y Hilton, 2023. Scaling laws for reward model overoptimization. ICML, Figura 1}
+\end{frame}
+
+% =====================================================================
+\seccion{Preferencias sin RL}{%
+\begin{tikzpicture}[scale=0.8]
+  \node[font=\color{white}\Large] at (0,0) {$\pi_\theta\ \Leftrightarrow\ r$};
+\end{tikzpicture}}
+
+\begin{frame}{2023. DPO en tres pasos}
+\begin{enumerate}\small
+\item La solución del objetivo RLHF con KL tiene forma cerrada
+\[ \pi^*(y\mid x)=\frac{1}{Z(x)}\,\pi_{ref}(y\mid x)\exp\!\Big(\frac{1}{\beta}r(x,y)\Big) \]
+\item Despejar la recompensa en función de la política
+\[ r(x,y)=\beta\log\frac{\pi^*(y\mid x)}{\pi_{ref}(y\mid x)}+\beta\log Z(x) \]
+\item Meterla en la pérdida de Bradley y Terry. $Z(x)$ se cancela en la diferencia
+\end{enumerate}
+\fuente{Rafailov et al., 2023. Direct preference optimization. NeurIPS, Sección 4. Presentación siguiendo CS336, Lecture 15}
+\end{frame}
+
+\begin{frame}[fragile]{La pérdida de DPO}
+\[ \mathcal{L}_{DPO}=-\log\sigma\Big(\beta\log\frac{\pi_\theta(y_w\mid x)}{\pi_{ref}(y_w\mid x)}-\beta\log\frac{\pi_\theta(y_l\mid x)}{\pi_{ref}(y_l\mid x)}\Big) \]
+\begin{columns}[T]
+\column{0.52\textwidth}
+\begin{codigo}
+def perdida_dpo(lp_w, lp_l, ref_w, ref_l, beta=0.1):
+    margen = beta * ((lp_w - ref_w) - (lp_l - ref_l))
+    return -np.log(sigmoide(margen))
+\end{codigo}
+\column{0.44\textwidth}
+\begin{tarjeta}{Qué desaparece}
+El modelo de recompensa, el muestreo y el crítico. Queda una pérdida supervisada sobre parejas.
+\end{tarjeta}
+\end{columns}
+\fuente{Rafailov et al., 2023, ecuación 7. Código en codigo/04\_dpo.py}
+\end{frame}
+
+\begin{frame}{Qué hace el gradiente de DPO}
+\[ \nabla\mathcal{L}=-\beta\,\underbrace{\sigma\big(\hat r_\theta(y_l)-\hat r_\theta(y_w)\big)}_{\text{peso}}\Big[\underbrace{\nabla\log\pi_\theta(y_w)}_{\text{sube la elegida}}-\underbrace{\nabla\log\pi_\theta(y_l)}_{\text{baja la rechazada}}\Big] \]
+\vspace{2mm}
+\begin{columns}[T]
+\column{0.48\textwidth}
+\begin{tarjeta}{El peso}
+Grande cuando la recompensa implícita ordena mal la pareja. Se apaga cuando ya la ordena bien.
+\end{tarjeta}
+\column{0.48\textwidth}
+\begin{alerta}
+Las parejas vienen de otra política. DPO es off-policy y hereda sus límites.
+\end{alerta}
+\end{columns}
+\modelos{Llama 3 y Tülu 3 usan DPO en su receta publicada}
+\fuente{Rafailov et al., 2023, ecuación 8. Grattafiori et al., 2024. The Llama 3 herd of models. Lambert et al., 2024. Tülu 3}
+\end{frame}
+
+% =====================================================================
+\seccion{Recompensas verificables}{%
+\begin{tikzpicture}[scale=0.8]
+  \node[draw=white,thick,minimum width=16mm,minimum height=8mm,font=\scriptsize\color{white}] (a) at (0,0) {respuesta};
+  \node[circle,draw=white,thick,minimum size=8mm,font=\color{white}] (b) at (2.4,0) {\checkmark};
+  \draw[-{Stealth},white] (a)--(b);
+\end{tikzpicture}}
+
+\begin{frame}{Cuando la recompensa es una comprobación}
+\centering
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Dominio} & \textbf{Verificador} & \textbf{Recompensa} \\
+\midrule
+matemáticas & comparar la respuesta final & 0 o 1 \\
+código & correr los tests & fracción que pasa \\
+formato & buscar las etiquetas de pensamiento & 0 o 1 \\
+\bottomrule
+\end{tabular}
+\vspace{5mm}
+\begin{columns}[T]
+\column{0.48\textwidth}
+\begin{tarjeta}{Lo que se gana}
+No hay modelo de recompensa que sobreoptimizar. La señal es exacta.
+\end{tarjeta}
+\column{0.48\textwidth}
+\begin{tarjeta}{Lo que se pierde}
+Solo sirve donde existe un verificador. Tülu 3 acuña el nombre RLVR.
+\end{tarjeta}
+\end{columns}
+\fuente{Lambert et al., 2024. Tülu 3. Pushing frontiers in open language model post-training. DeepSeek-AI, 2025. R1, Sección 2.2.2}
+\end{frame}
+
+\begin{frame}[fragile]{2024. GRPO. La ventaja se calcula en el grupo}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{tikzpicture}[scale=0.8,every node/.style={font=\scriptsize}]
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=18mm,minimum height=8mm] (q) at (0,0) {pregunta};
+  \foreach \i/\r/\c in {0/1/ldrgreen,1/0/ldrred,2/1/ldrgreen,3/0/ldrred,4/0/ldrred,5/1/ldrgreen}{
+    \node[draw=\c,thick,minimum width=10mm,minimum height=6mm] (o\i) at (3.2,1.9-\i*0.76) {$r=\r$};
+    \draw[-{Stealth},ldrgrey] (q)--(o\i);}
+  \node[right=10mm of o2,align=left] {$\bar r=0{,}5$\\$A_i=\dfrac{r_i-\bar r}{\sigma}$};
+\end{tikzpicture}
+\column{0.48\textwidth}
+\begin{codigo}
+def ventaja_grpo(r):
+    r = np.asarray(r, float)
+    return (r - r.mean()) / (r.std() + 1e-6)
+
+# G respuestas por pregunta, un verificador
+A = ventaja_grpo([1, 0, 1, 0, 0, 1])
+\end{codigo}
+\begin{tarjeta}{Qué se quita}
+El crítico. El baseline es la media del grupo. La memoria baja a la mitad.
+\end{tarjeta}
+\end{columns}
+\fuente{Shao et al., 2024. DeepSeekMath. Pushing the limits of mathematical reasoning. arXiv 2402.03300, ecuación 3 y Figura 4}
+\end{frame}
+
+\begin{frame}{PPO y GRPO lado a lado}
+\centering
+\begin{tikzpicture}[every node/.style={font=\small,align=center}]
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=22mm,minimum height=8mm] (p1) at (0,1) {política};
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=22mm,minimum height=8mm] (p2) at (0,0) {referencia};
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=22mm,minimum height=8mm] (p3) at (0,-1) {recompensa};
+  \node[draw=ldrorange,fill=white,minimum width=22mm,minimum height=8mm] (p4) at (0,-2) {crítico};
+  \node[above=2mm of p1,font=\small\bfseries] {PPO};
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=22mm,minimum height=8mm] (g1) at (4,1) {política};
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=22mm,minimum height=8mm] (g2) at (4,0) {referencia};
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=22mm,minimum height=8mm] (g3) at (4,-1) {verificador};
+  \node[above=2mm of g1,font=\small\bfseries] {GRPO con RLVR};
+  \node[right=4mm of g2,font=\scriptsize\color{ldrgrey},text width=26mm,align=left] {un modelo entrenable menos y un modelo menos en memoria};
+\end{tikzpicture}
+\fuente{Shao et al., 2024, Figura 4. Comparación tomada de CS336, Lecture 16}
+\end{frame}
+
+\begin{frame}{Dos sesgos escondidos en GRPO}
+\begin{columns}[T]
+\column{0.48\textwidth}
+\begin{tarjeta}{Dividir por $\sigma$}
+No es un baseline válido. Da más peso a las preguntas muy fáciles o muy difíciles, donde $\sigma$ es pequeña.
+\end{tarjeta}
+\column{0.48\textwidth}
+\begin{tarjeta}{Normalizar por longitud}
+Las respuestas incorrectas largas se penalizan menos por token. Las cadenas de pensamiento crecen sin mejorar.
+\end{tarjeta}
+\end{columns}
+\vspace{3mm}
+\begin{nota}[Dr. GRPO]
+Quitar los dos términos recupera un estimador insesgado y elimina el crecimiento de longitud sin perder exactitud.
+\end{nota}
+\fuente{Liu et al., 2025. Understanding R1-Zero-like training. A critical perspective. arXiv 2503.20783. Código en codigo/04\_grpo.py}
+\end{frame}
+
+\begin{frame}{2025. R1-Zero. RL directamente sobre el modelo base}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{tikzpicture}
+\begin{axis}[width=7.6cm,height=5cm,ybar,bar width=12mm,ylabel={\scriptsize AIME 2024 pass@1 (\%)},symbolic x coords={V3 base,R1-Zero},xtick=data,x tick label style={font=\scriptsize},y tick label style={font=\scriptsize},ymin=0,ymax=90,nodes near coords,every node near coord/.append style={font=\scriptsize}]
+\addplot[fill=ldrnavy,draw=none] coordinates {(V3 base,15.6) (R1-Zero,71.0)};
+\end{axis}
+\end{tikzpicture}
+\column{0.46\textwidth}
+\begin{tarjeta}{Receta}
+GRPO sobre DeepSeek V3 base, sin SFT. Recompensa de exactitud y recompensa de formato.
+\end{tarjeta}
+\begin{tarjeta}{Qué aparece}
+La longitud de la respuesta crece durante el entrenamiento. Reflexión y verificación emergen sin que nadie las enseñe.
+\end{tarjeta}
+\end{columns}
+\fuente{DeepSeek-AI, 2025. DeepSeek-R1. Incentivizing reasoning capability in LLMs via reinforcement learning. arXiv 2501.12948, Tabla 2 y Figura 3}
+\end{frame}
+
+\begin{frame}{La receta completa de R1}
+\centering
+\begin{tikzpicture}[node distance=6mm,every node/.style={font=\scriptsize,align=center}]
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=28mm,minimum height=14mm] (a) {SFT de arranque\\miles de CoT largas};
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=28mm,minimum height=14mm,right=of a] (b) {RL de razonamiento\\GRPO y consistencia\\de idioma};
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=28mm,minimum height=14mm,right=of b] (c) {SFT por rechazo\\600 k razonamiento\\200 k general};
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=28mm,minimum height=14mm,right=of c] (d) {RL general\\verificable y\\preferencias};
+  \draw[-{Stealth},ldrnavy] (a)--(b); \draw[-{Stealth},ldrnavy] (b)--(c); \draw[-{Stealth},ldrnavy] (c)--(d);
+\end{tikzpicture}
+\vspace{4mm}
+\begin{columns}[T]
+\column{0.48\textwidth}
+\begin{tarjeta}{Lo que no funcionó}
+Modelos de recompensa de proceso y búsqueda MCTS.
+\end{tarjeta}
+\column{0.48\textwidth}
+\begin{tarjeta}{Lo que sí}
+Los mismos 800 k ejemplos destilan razonamiento en Qwen 2.5 y Llama sin RL.
+\end{tarjeta}
+\end{columns}
+\modelos{DeepSeek R1 tiene la misma arquitectura que V3. Solo cambia la receta}
+\fuente{DeepSeek-AI, 2025, Secciones 2.3 y 4.2. Esquema siguiendo CS336, Lecture 16}
+\end{frame}
+
+\begin{frame}{2025. Qwen3 fusiona pensar y no pensar}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{tikzpicture}[node distance=5mm,every node/.style={font=\scriptsize,align=center}]
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=30mm,minimum height=9mm] (a) {SFT de CoT largas};
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=30mm,minimum height=9mm,below=of a] (b) {RL de razonamiento\\3995 pares pregunta y verificador};
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=30mm,minimum height=9mm,below=of b] (c) {fusión de modos\\con y sin pensamiento};
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=30mm,minimum height=9mm,below=of c] (d) {RL general};
+  \draw[-{Stealth},ldrnavy] (a)--(b); \draw[-{Stealth},ldrnavy] (b)--(c); \draw[-{Stealth},ldrnavy] (c)--(d);
+\end{tikzpicture}
+\column{0.46\textwidth}
+\begin{tarjeta}{Presupuesto de pensamiento}
+Una etiqueta especial corta la cadena de pensamiento cuando se agota el presupuesto.
+\end{tarjeta}
+\begin{tarjeta}{Dato}
+La etapa de RL de razonamiento usa solo 3995 ejemplos filtrados por dificultad.
+\end{tarjeta}
+\modelos{Qwen3 0,6B, 4B y 8B}
+\end{columns}
+\fuente{Yang et al., 2025. Qwen3 technical report. arXiv 2505.09388, Sección 4. Fichas de la galería de Raschka}
+\end{frame}
+
+% =====================================================================
+\seccion{Destilación}{%
+\begin{tikzpicture}[scale=0.8]
+  \node[draw=white,thick,minimum size=14mm,font=\scriptsize\color{white}] (a) at (0,0) {maestro};
+  \node[draw=white,thick,minimum size=8mm,font=\scriptsize\color{white}] (b) at (2.6,0) {alumno};
+  \draw[-{Stealth},white] (a)--(b);
+\end{tikzpicture}}
+
+\begin{frame}{2015. Objetivos blandos con temperatura}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\[ q_i=\frac{\exp(z_i/T)}{\sum_j\exp(z_j/T)}\qquad \mathcal{L}=T^2\,\mathrm{KL}\big(q^{maestro}\,\|\,q^{alumno}\big) \]
+\begin{tikzpicture}
+\begin{axis}[width=7.2cm,height=4cm,ybar,bar width=4mm,symbolic x coords={gato,perro,tigre,coche},xtick=data,x tick label style={font=\scriptsize},y tick label style={font=\scriptsize},ymin=0,ymax=1,legend style={draw=none,font=\scriptsize}]
+\addplot[fill=ldrnavy,draw=none] coordinates {(gato,0.97) (perro,0.02) (tigre,0.01) (coche,0.0)}; \addlegendentry{$T=1$}
+\addplot[fill=ldrorange,draw=none] coordinates {(gato,0.5) (perro,0.25) (tigre,0.2) (coche,0.05)}; \addlegendentry{$T=4$}
+\end{axis}
+\end{tikzpicture}
+\column{0.46\textwidth}
+\begin{tarjeta}{Conocimiento oscuro}
+Las probabilidades pequeñas dicen qué se parece a qué. La temperatura las hace visibles al alumno.
+\end{tarjeta}
+\end{columns}
+\fuente{Hinton, Vinyals y Dean, 2015. Distilling the knowledge in a neural network. NeurIPS Workshop. Valores ilustrativos}
+\end{frame}
+
+\begin{frame}{Off-policy y on-policy}
+\begin{columns}[T]
+\column{0.48\textwidth}
+\begin{tikzpicture}[every node/.style={font=\scriptsize,align=center}]
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=20mm,minimum height=7mm] (m) at (0,0) {maestro};
+  \node[draw=ldrline,minimum width=26mm,minimum height=7mm] (t) at (0,-1.05) {texto del maestro};
+  \node[draw=ldrnavy,fill=white,minimum width=20mm,minimum height=7mm] (a) at (0,-2.1) {alumno};
+  \draw[-{Stealth},ldrnavy] (m)--(t); \draw[-{Stealth},ldrnavy] (t)--(a);
+  \node[above=1mm of m,font=\small\bfseries] {off-policy};
+\end{tikzpicture}
+\begin{tarjeta}{Como R1 destilado}
+El alumno imita texto que nunca generaría. Barato y en paralelo.
+\end{tarjeta}
+\column{0.48\textwidth}
+\begin{tikzpicture}[every node/.style={font=\scriptsize,align=center}]
+  \node[draw=ldrnavy,fill=white,minimum width=20mm,minimum height=7mm] (a) at (0,0) {alumno};
+  \node[draw=ldrline,minimum width=26mm,minimum height=7mm] (t) at (0,-1.05) {texto del alumno};
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=20mm,minimum height=7mm] (m) at (0,-2.1) {maestro puntúa cada token};
+  \draw[-{Stealth},ldrnavy] (a)--(t); \draw[-{Stealth},ldrnavy] (t)--(m);
+  \draw[-{Stealth},ldrorange,thick] (m.east) -- ++(0.6,0) |- (a.east);
+  \node[above=1mm of a,font=\small\bfseries] {on-policy};
+\end{tikzpicture}
+\begin{tarjeta}{GKD}
+El maestro corrige los errores que el alumno comete de verdad. Señal densa por token.
+\end{tarjeta}
+\end{columns}
+\fuente{Agarwal et al., 2024. On-policy distillation of language models. ICLR. Thinking Machines, 2025. Esquema siguiendo CME 295, Lecture 4}
+\end{frame}
+
+\begin{frame}{Recetas abiertas de principio a fin}
+\begin{columns}[T]
+\column{0.48\textwidth}
+\begin{tarjeta}{OLMo 3 Think}
+Pesos, datos de cada etapa, código y puntos de control intermedios. SFT, DPO y RLVR publicados.
+\end{tarjeta}
+\begin{tarjeta}{Tülu 3}
+La receta de post-training de Ai2 sobre Llama 3.1. Introduce el término RLVR.
+\end{tarjeta}
+\column{0.48\textwidth}
+\begin{tarjeta}{INTELLECT-3}
+Misma arquitectura que GLM-4.5-Air. Todo el cambio de capacidad viene de SFT y RL a gran escala.
+\end{tarjeta}
+\begin{tarjeta}{GPT-OSS}
+Pesos abiertos con esfuerzo de razonamiento ajustable en tres niveles.
+\end{tarjeta}
+\end{columns}
+\modelos{OLMo 3 7B y 32B, INTELLECT-3, GPT-OSS 20B. Fichas de la galería de Raschka}
+\fuente{Olmo et al., 2025. OLMo 3. Lambert et al., 2024. Tülu 3. Prime Intellect, 2025. INTELLECT-3. OpenAI, 2025. gpt-oss model card}
+\end{frame}
+
+% =====================================================================
+\seccion{El mensaje}{%
+\begin{tikzpicture}[scale=0.8]
+  \draw[white,thick] (0,0) -- (1.5,2.5) -- (3,0);
+  \draw[white,thick,dashed] (0.75,1.25) -- (2.25,1.25);
+\end{tikzpicture}}
+
+\begin{frame}{Optimizar un objetivo cambia las propiedades del modelo}
+\centering
+\begin{tabular}{@{}lll@{}}
+\toprule
+ & \textbf{Preentrenamiento y SFT} & \textbf{RL} \\
+\midrule
+datos & vienen de fuera & los genera el propio modelo \\
+señal & un token correcto por posición & un número por respuesta \\
+qué aprende & imitar la distribución & maximizar el objetivo \\
+riesgo & memorizar & explotar la recompensa, perder entropía \\
+calibración & buena & se pierde por defecto \\
+\bottomrule
+\end{tabular}
+\vspace{5mm}
+\mensaje{Un modelo tras RL ya no es un modelo probabilístico del texto}
+\fuente{OpenAI, 2023. GPT-4 technical report, Figura 8 sobre calibración. Síntesis siguiendo CS336, Lecture 15 y CS312, Lecture 12}
+\end{frame}
+
+\begin{frame}{Para correr en casa}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{tarjeta}{Código de la clase}
+\texttt{codigo/04\_reinforce\_bandido.py}\\
+\texttt{codigo/04\_dpo.py}\\
+\texttt{codigo/04\_grpo.py}\\
+\texttt{codigo/04\_lora.py}
+\end{tarjeta}
+\column{0.46\textwidth}
+\begin{tarjeta}{Modelos locales}
+Qwen3 0,6B y 4B con modo de pensamiento\\
+OLMo 3 7B Think con receta abierta\\
+GPT-OSS 20B con esfuerzo ajustable
+\end{tarjeta}
+\begin{tarjeta}{Leer}
+DeepSeek R1, Secciones 2 y 4. Rafailov et al., Sección 4
+\end{tarjeta}
+\end{columns}
+\fuente{Tamaños según la LLM Architecture Gallery de Sebastian Raschka}
+\end{frame}
+
+\gracias
+\end{document}

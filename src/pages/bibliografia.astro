@@ -1,0 +1,180 @@
+---
+// Bibliografía del curso. Cursos y lecturas de partida (src/data/curso.ts) más las referencias
+// de las seis clases, que se leen de sus Referencias.astro. No hay copia que mantener a mano.
+import Banner from '@/components/Banner.astro';
+import ClasesNav from '@/components/ClasesNav.astro';
+import Enlace from '@/components/Enlace.astro';
+import Pie from '@/components/Pie.astro';
+import Post from '@/components/Post.astro';
+import Widget from '@/components/Widget.astro';
+import { CLASES } from '@/data/clases';
+import { FUENTES, GALERIA_RASCHKA, LECTURAS, PAPERS_CLAVE } from '@/data/curso';
+import Curso from '@/layouts/Curso.astro';
+import { url } from '@/lib/url';
+import type { AstroComponentFactory } from 'astro/runtime/server/index.js';
+
+const componentes = import.meta.glob<{ default: AstroComponentFactory }>('/src/clases/*/Referencias.astro', {
+	eager: true,
+});
+const fuentes = import.meta.glob<string>('/src/clases/*/Referencias.astro', {
+	eager: true,
+	query: '?raw',
+	import: 'default',
+});
+const porClase = CLASES.map((c) => {
+	const ruta = `/src/clases/${c.num}/Referencias.astro`;
+	return {
+		clase: c,
+		Referencias: componentes[ruta].default,
+		total: (fuentes[ruta].match(/<li /g) ?? []).length,
+	};
+});
+---
+
+<Curso
+	title="Bibliografía. LLMs Done Right"
+	description="Cursos de referencia, lecturas de partida sobre sesgo inductivo y todos los papers citados en las seis clases de LLMs Done Right."
+	seccion="papers"
+>
+	<Banner antetitulo="LLMs Done Right" lineas={['Bibliografía']} />
+	<ClasesNav />
+
+	<div class="grid">
+		<main class="feed">
+			<Post titulo="Papers clave" id="papers">
+				<span class="post-date" slot="fecha">
+					uno por idea del curso
+				</span>
+				<div class="papers">
+					{PAPERS_CLAVE.map((p) => (
+						<Enlace class="paper" href={p.href}>
+							<span class="meta">
+								<b>{p.clase}</b>
+								<span>{p.anio}</span>
+							</span>
+							<span class="t">{p.titulo}</span>
+							<span class="a">{p.autores}</span>
+							<span class="d">{p.idea}</span>
+						</Enlace>
+					))}
+				</div>
+			</Post>
+
+			<Post titulo="Cursos y recursos">
+				<span class="post-date" slot="fecha">
+					{FUENTES.length} fuentes
+				</span>
+				<p class="prose nota">
+					El temario, el orden de los temas y muchos ejemplos vienen de estos cursos. Se citan aquí y en cada
+					clase donde se usa una idea suya.
+				</p>
+				<ol class="refs">
+					{FUENTES.map((f) => (
+						<li>
+							<span>
+								{f.autores}. <Enlace href={f.href}>{f.titulo}</Enlace>. {f.uso}
+							</span>
+						</li>
+					))}
+				</ol>
+			</Post>
+
+			<Post titulo="Lecturas de partida">
+				<span class="post-date" slot="fecha">
+					sesgo inductivo
+				</span>
+				<p class="prose nota">
+					El mensaje del curso es que una red es una estructura muy poderosa que necesita buena información
+					sobre los datos. Estas lecturas desarrollan esa idea con rigor y conviene leerlas antes o después de
+					la clase 1.
+				</p>
+				<ol class="refs">
+					{LECTURAS.map((l) => (
+						<li>
+							<span>
+								{l.cita} <Enlace href={l.href}>enlace</Enlace>
+								<br />
+								<span class="porque">{l.porque}</span>
+							</span>
+						</li>
+					))}
+				</ol>
+			</Post>
+
+			<Post titulo="Referencias por clase" id="por-clase">
+				<span class="post-date" slot="fecha" id="cuenta"></span>
+				<div class="filtros" role="group" aria-label="Filtrar por clase">
+					<button type="button" data-f="" aria-pressed="true">
+						todas
+					</button>
+					{CLASES.map((c) => (
+						<button type="button" data-f={c.num} aria-pressed="false">
+							{c.num} {c.nombre}
+						</button>
+					))}
+				</div>
+				<input
+					class="busca"
+					id="busca"
+					type="search"
+					placeholder="buscar autor, título o año"
+					aria-label="Buscar en las referencias"
+				/>
+				{porClase.map(({ clase, Referencias, total }) => (
+					<section class="seccion" id={`clase-${clase.num}`}>
+						<h3>
+							<small>{clase.num}</small>
+							{clase.nombre}{' '}
+							<small>
+								{total} referencias. <a href={url(`clases/${clase.num}/`)}>ir a la clase</a>
+							</small>
+						</h3>
+						<ol class="refs">
+							<Referencias prefijo={`c${clase.num}-`} />
+						</ol>
+					</section>
+				))}
+			</Post>
+		</main>
+
+		<aside class="side">
+			<Widget titulo="índice">
+				<ul>
+					{CLASES.map((c) => (
+						<li>
+							<a href={`#clase-${c.num}`}>
+								{c.num}. {c.nombre}
+							</a>
+						</li>
+					))}
+				</ul>
+			</Widget>
+			<Widget titulo="galería de modelos">
+				<p>
+					Todas las fichas de modelos proceden de la{' '}
+					<Enlace href={GALERIA_RASCHKA}>LLM Architecture Gallery</Enlace> de Sebastian Raschka. El{' '}
+					<a href={url('lab/#/galeria')}>laboratorio</a> las muestra en 3D.
+				</p>
+			</Widget>
+		</aside>
+	</div>
+
+	<Pie>Las referencias por clase se leen de src/clases/0X/Referencias.astro al compilar.</Pie>
+</Curso>
+
+<style>
+	.nota {
+		font-size: 0.9rem;
+		color: var(--text-2);
+		margin-bottom: 0.8rem;
+	}
+	.porque {
+		color: var(--muted);
+	}
+</style>
+
+<script>
+	import { filtrarReferencias } from '@/scripts/bibliografia';
+
+	filtrarReferencias();
+</script>

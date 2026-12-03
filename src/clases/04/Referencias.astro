@@ -1,0 +1,36 @@
+---
+// Referencias de la clase 4. Las numera la lista y la bibliografía las reúne todas.
+// prefijo distingue los id cuando la bibliografía junta las seis listas en una página.
+interface Props {
+	prefijo?: string;
+}
+const { prefijo = "" } = Astro.props;
+---
+
+<li id={`${prefijo}ref-1`}><span>Ouyang, L. et al. (2022). Training language models to follow instructions with human feedback. <i>NeurIPS</i>. <a href="https://arxiv.org/abs/2203.02155" target="_blank" rel="noopener">arXiv 2203.02155</a></span></li>
+<li id={`${prefijo}ref-2`}><span>Wei, J. et al. (2022). Finetuned language models are zero-shot learners. <i>ICLR</i>. <a href="https://arxiv.org/abs/2109.01652" target="_blank" rel="noopener">arXiv 2109.01652</a></span></li>
+<li id={`${prefijo}ref-3`}><span>Zhou, C. et al. (2023). LIMA. Less is more for alignment. <i>NeurIPS</i>. <a href="https://arxiv.org/abs/2305.11206" target="_blank" rel="noopener">arXiv 2305.11206</a></span></li>
+<li id={`${prefijo}ref-4`}><span>Hu, E. J. et al. (2022). LoRA. Low-rank adaptation of large language models. <i>ICLR</i>. <a href="https://arxiv.org/abs/2106.09685" target="_blank" rel="noopener">arXiv 2106.09685</a></span></li>
+<li id={`${prefijo}ref-5`}><span>Dettmers, T., Pagnoni, A., Holtzman, A. y Zettlemoyer, L. (2023). QLoRA. Efficient finetuning of quantized LLMs. <i>NeurIPS</i>. <a href="https://arxiv.org/abs/2305.14314" target="_blank" rel="noopener">arXiv 2305.14314</a></span></li>
+<li id={`${prefijo}ref-6`}><span>Bradley, R. A. y Terry, M. E. (1952). Rank analysis of incomplete block designs. I. The method of paired comparisons. <i>Biometrika</i>, 39. <a href="https://doi.org/10.2307/2334029" target="_blank" rel="noopener">doi</a></span></li>
+<li id={`${prefijo}ref-7`}><span>Christiano, P. et al. (2017). Deep reinforcement learning from human preferences. <i>NeurIPS</i>. <a href="https://arxiv.org/abs/1706.03741" target="_blank" rel="noopener">arXiv 1706.03741</a></span></li>
+<li id={`${prefijo}ref-8`}><span>Stiennon, N. et al. (2020). Learning to summarize from human feedback. <i>NeurIPS</i>. <a href="https://arxiv.org/abs/2009.01325" target="_blank" rel="noopener">arXiv 2009.01325</a></span></li>
+<li id={`${prefijo}ref-9`}><span>Williams, R. J. (1992). Simple statistical gradient-following algorithms for connectionist reinforcement learning. <i>Machine Learning</i>, 8. <a href="https://doi.org/10.1007/BF00992696" target="_blank" rel="noopener">doi</a></span></li>
+<li id={`${prefijo}ref-10`}><span>Sutton, R. S. y Barto, A. G. (2018). <i>Reinforcement learning. An introduction</i>, 2.ª ed., capítulo 13. MIT Press. <a href="http://incompleteideas.net/book/the-book-2nd.html" target="_blank" rel="noopener">libro</a></span></li>
+<li id={`${prefijo}ref-11`}><span>Schulman, J., Wolski, F., Dhariwal, P., Radford, A. y Klimov, O. (2017). Proximal policy optimization algorithms. <a href="https://arxiv.org/abs/1707.06347" target="_blank" rel="noopener">arXiv 1707.06347</a></span></li>
+<li id={`${prefijo}ref-12`}><span>Gao, L., Schulman, J. y Hilton, J. (2023). Scaling laws for reward model overoptimization. <i>ICML</i>. <a href="https://arxiv.org/abs/2210.10760" target="_blank" rel="noopener">arXiv 2210.10760</a></span></li>
+<li id={`${prefijo}ref-13`}><span>Rafailov, R. et al. (2023). Direct preference optimization. Your language model is secretly a reward model. <i>NeurIPS</i>. <a href="https://arxiv.org/abs/2305.18290" target="_blank" rel="noopener">arXiv 2305.18290</a></span></li>
+<li id={`${prefijo}ref-14`}><span>Grattafiori, A. et al. (2024). The Llama 3 herd of models. <a href="https://arxiv.org/abs/2407.21783" target="_blank" rel="noopener">arXiv 2407.21783</a></span></li>
+<li id={`${prefijo}ref-15`}><span>Lambert, N. et al. (2024). Tülu 3. Pushing frontiers in open language model post-training. <a href="https://arxiv.org/abs/2411.15124" target="_blank" rel="noopener">arXiv 2411.15124</a></span></li>
+<li id={`${prefijo}ref-16`}><span>Shao, Z. et al. (2024). DeepSeekMath. Pushing the limits of mathematical reasoning in open language models. <a href="https://arxiv.org/abs/2402.03300" target="_blank" rel="noopener">arXiv 2402.03300</a></span></li>
+<li id={`${prefijo}ref-17`}><span>Liu, Z. et al. (2025). Understanding R1-Zero-like training. A critical perspective. <a href="https://arxiv.org/abs/2503.20783" target="_blank" rel="noopener">arXiv 2503.20783</a></span></li>
+<li id={`${prefijo}ref-18`}><span>DeepSeek-AI (2025). DeepSeek-R1. Incentivizing reasoning capability in LLMs via reinforcement learning. <a href="https://arxiv.org/abs/2501.12948" target="_blank" rel="noopener">arXiv 2501.12948</a></span></li>
+<li id={`${prefijo}ref-19`}><span>Yang, A. et al. (2025). Qwen3 technical report. <a href="https://arxiv.org/abs/2505.09388" target="_blank" rel="noopener">arXiv 2505.09388</a></span></li>
+<li id={`${prefijo}ref-20`}><span>Hinton, G., Vinyals, O. y Dean, J. (2015). Distilling the knowledge in a neural network. <i>NeurIPS Deep Learning Workshop</i>. <a href="https://arxiv.org/abs/1503.02531" target="_blank" rel="noopener">arXiv 1503.02531</a></span></li>
+<li id={`${prefijo}ref-21`}><span>Agarwal, R. et al. (2024). On-policy distillation of language models. Learning from self-generated mistakes. <i>ICLR</i>. <a href="https://arxiv.org/abs/2306.13649" target="_blank" rel="noopener">arXiv 2306.13649</a></span></li>
+<li id={`${prefijo}ref-22`}><span>Thinking Machines Lab (2025). On-policy distillation. <a href="https://thinkingmachines.ai/blog/on-policy-distillation/" target="_blank" rel="noopener">blog</a></span></li>
+<li id={`${prefijo}ref-23`}><span>Olmo, T. et al. (2025). OLMo 3. Ai2. <a href="https://allenai.org/olmo" target="_blank" rel="noopener">allenai.org/olmo</a></span></li>
+<li id={`${prefijo}ref-24`}><span>OpenAI (2025). gpt-oss-120b y gpt-oss-20b model card. <a href="https://arxiv.org/abs/2508.10925" target="_blank" rel="noopener">arXiv 2508.10925</a></span></li>
+<li id={`${prefijo}ref-25`}><span>OpenAI (2023). GPT-4 technical report, Figura 8. <a href="https://arxiv.org/abs/2303.08774" target="_blank" rel="noopener">arXiv 2303.08774</a></span></li>
+<li id={`${prefijo}ref-26`}><span>Raschka, S. (2025). <a href="https://sebastianraschka.com/llm-architecture-gallery/" target="_blank" rel="noopener">LLM Architecture Gallery</a>. Fichas de DeepSeek R1 y V3, Qwen3, OLMo 3, INTELLECT-3, GPT-OSS, Kimi K2, Phi-4 y SmolLM3.</span></li>
+<li id={`${prefijo}ref-27`}><span>Cursos de referencia para esta clase. Amidi y Amidi, <a href="https://cme295.stanford.edu/syllabus/" target="_blank" rel="noopener">CME 295</a>, Lectures 3 y 4. Hashimoto y Liang, <a href="https://cs336.stanford.edu/" target="_blank" rel="noopener">CS336</a>, Lectures 15 y 16. Hashimoto y Kotha, <a href="https://deep-learning-alchemy.github.io/" target="_blank" rel="noopener">CS312 Deep Learning Alchemy</a>, Lecture 12. Serein, <a href="https://avidlive.ai/llm-math" target="_blank" rel="noopener">LLM Math</a>, secciones 16 a 18.</span></li>

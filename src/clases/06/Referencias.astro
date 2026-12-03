@@ -1,0 +1,39 @@
+---
+// Referencias de la clase 6. Las numera la lista y la bibliografía las reúne todas.
+// prefijo distingue los id cuando la bibliografía junta las seis listas en una página.
+interface Props {
+	prefijo?: string;
+}
+const { prefijo = "" } = Astro.props;
+---
+
+<li id={`${prefijo}ref-1`}><span>Hashimoto, T. y Kotha, S. (2026). <i>CS312. Deep Learning Alchemy</i>. Stanford. Página del curso, lectures 1, 2, 5 y 6. <a href="https://deep-learning-alchemy.github.io/" target="_blank" rel="noopener">web</a></span></li>
+<li id={`${prefijo}ref-2`}><span>Bouthillier, X. et al. (2021). Accounting for variance in machine learning benchmarks. <i>MLSys</i>. <a href="https://arxiv.org/abs/2103.03098" target="_blank" rel="noopener">arXiv 2103.03098</a></span></li>
+<li id={`${prefijo}ref-3`}><span>Picard, D. (2021). torch.manual_seed(3407) is all you need. On the influence of random seeds in deep learning architectures for computer vision. <a href="https://arxiv.org/abs/2109.08203" target="_blank" rel="noopener">arXiv 2109.08203</a></span></li>
+<li id={`${prefijo}ref-4`}><span>He, K., Zhang, X., Ren, S. y Sun, J. (2016). Deep residual learning for image recognition. <i>CVPR</i>. <a href="https://arxiv.org/abs/1512.03385" target="_blank" rel="noopener">arXiv 1512.03385</a></span></li>
+<li id={`${prefijo}ref-5`}><span>Geva, M., Schuster, R., Berant, J. y Levy, O. (2021). Transformer feed-forward layers are key-value memories. <i>EMNLP</i>. <a href="https://arxiv.org/abs/2012.14913" target="_blank" rel="noopener">arXiv 2012.14913</a></span></li>
+<li id={`${prefijo}ref-6`}><span>Xiong, R. et al. (2020). On layer normalization in the Transformer architecture. <i>ICML</i>. <a href="https://arxiv.org/abs/2002.04745" target="_blank" rel="noopener">arXiv 2002.04745</a></span></li>
+<li id={`${prefijo}ref-7`}><span>Haviv, A., Ram, O., Press, O., Izsak, P. y Levy, O. (2022). Transformer language models without positional encodings still learn positional information. <i>Findings of EMNLP</i>. <a href="https://arxiv.org/abs/2203.16634" target="_blank" rel="noopener">arXiv 2203.16634</a></span></li>
+<li id={`${prefijo}ref-8`}><span>Kazemnejad, A. et al. (2023). The impact of positional encoding on length generalization in Transformers. <i>NeurIPS</i>. <a href="https://arxiv.org/abs/2305.19466" target="_blank" rel="noopener">arXiv 2305.19466</a></span></li>
+<li id={`${prefijo}ref-9`}><span>Raschka, S. (2025). <a href="https://sebastianraschka.com/llm-architecture-gallery/" target="_blank" rel="noopener">LLM Architecture Gallery</a>. Fichas de SmolLM3, Llama 4 Maverick, Gemma 3 270M, Qwen3 0.6B, Llama 3.2 1B, Ouro-Thinking, Nanbeige 4.1, OLMo 2 y OLMo 3.</span></li>
+<li id={`${prefijo}ref-10`}><span>Kaplan, J. et al. (2020). Scaling laws for neural language models. <a href="https://arxiv.org/abs/2001.08361" target="_blank" rel="noopener">arXiv 2001.08361</a></span></li>
+<li id={`${prefijo}ref-11`}><span>Hoffmann, J. et al. (2022). Training compute-optimal large language models. <i>NeurIPS</i>. <a href="https://arxiv.org/abs/2203.15556" target="_blank" rel="noopener">arXiv 2203.15556</a></span></li>
+<li id={`${prefijo}ref-12`}><span>Hashimoto, T. y Liang, P. (2026). <i>CS336. Language Modeling from Scratch</i>. Stanford. Lectures 9 y 11, scaling laws. <a href="https://cs336.stanford.edu/" target="_blank" rel="noopener">web</a></span></li>
+<li id={`${prefijo}ref-13`}><span>Yang, G. et al. (2022). Tensor Programs V. Tuning large neural networks via zero-shot hyperparameter transfer. <i>NeurIPS</i>. <a href="https://arxiv.org/abs/2203.03466" target="_blank" rel="noopener">arXiv 2203.03466</a></span></li>
+<li id={`${prefijo}ref-14`}><span>Cohen, J., Kaur, S., Li, Y., Kolter, J. Z. y Talwalkar, A. (2021). Gradient descent on neural networks typically occurs at the edge of stability. <i>ICLR</i>. <a href="https://arxiv.org/abs/2103.00065" target="_blank" rel="noopener">arXiv 2103.00065</a></span></li>
+<li id={`${prefijo}ref-15`}><span>Jordan, K. et al. (2024). modded-nanogpt. NanoGPT speedrun. <a href="https://github.com/KellerJordan/modded-nanogpt" target="_blank" rel="noopener">github</a></span></li>
+<li id={`${prefijo}ref-16`}><span>Karpathy, A. (2025). nanochat. The best ChatGPT that $100 can buy. <a href="https://github.com/karpathy/nanochat" target="_blank" rel="noopener">github</a></span></li>
+<li id={`${prefijo}ref-17`}><span>Groeneveld, D. et al. (2024). OLMo. Accelerating the science of language models. <i>ACL</i>. <a href="https://arxiv.org/abs/2402.00838" target="_blank" rel="noopener">arXiv 2402.00838</a></span></li>
+<li id={`${prefijo}ref-18`}><span>OLMo Team (2025). 2 OLMo 2 Furious. <a href="https://arxiv.org/abs/2501.00656" target="_blank" rel="noopener">arXiv 2501.00656</a></span></li>
+<li id={`${prefijo}ref-19`}><span>Hendrycks, D. et al. (2021). Measuring massive multitask language understanding. <i>ICLR</i>. <a href="https://arxiv.org/abs/2009.03300" target="_blank" rel="noopener">arXiv 2009.03300</a></span></li>
+<li id={`${prefijo}ref-20`}><span>Cobbe, K. et al. (2021). Training verifiers to solve math word problems. <a href="https://arxiv.org/abs/2110.14168" target="_blank" rel="noopener">arXiv 2110.14168</a></span></li>
+<li id={`${prefijo}ref-21`}><span>Chen, M. et al. (2021). Evaluating large language models trained on code. <a href="https://arxiv.org/abs/2107.03374" target="_blank" rel="noopener">arXiv 2107.03374</a></span></li>
+<li id={`${prefijo}ref-22`}><span>Dodge, J. et al. (2021). Documenting large webtext corpora. A case study on the Colossal Clean Crawled Corpus. <i>EMNLP</i>. <a href="https://arxiv.org/abs/2104.08758" target="_blank" rel="noopener">arXiv 2104.08758</a></span></li>
+<li id={`${prefijo}ref-23`}><span>Brown, T. et al. (2020). Language models are few-shot learners. <i>NeurIPS</i>. Apéndice C, contaminación. <a href="https://arxiv.org/abs/2005.14165" target="_blank" rel="noopener">arXiv 2005.14165</a></span></li>
+<li id={`${prefijo}ref-24`}><span>Deng, C., Zhao, Y., Tang, X., Gerstein, M. y Cohan, A. (2024). Investigating data contamination in modern benchmarks for large language models. <i>NAACL</i>. <a href="https://arxiv.org/abs/2311.09783" target="_blank" rel="noopener">arXiv 2311.09783</a></span></li>
+<li id={`${prefijo}ref-25`}><span>Zhang, H. et al. (2024). A careful examination of large language model performance on grade school arithmetic. <i>NeurIPS Datasets and Benchmarks</i>. <a href="https://arxiv.org/abs/2405.00332" target="_blank" rel="noopener">arXiv 2405.00332</a></span></li>
+<li id={`${prefijo}ref-26`}><span>Zheng, L. et al. (2023). Judging LLM-as-a-judge with MT-Bench and Chatbot Arena. <i>NeurIPS Datasets and Benchmarks</i>. <a href="https://arxiv.org/abs/2306.05685" target="_blank" rel="noopener">arXiv 2306.05685</a></span></li>
+<li id={`${prefijo}ref-27`}><span>Amidi, A. y Amidi, S. (2026). <i>CME 295. Transformers &amp; Large Language Models</i>. Stanford. Lecture 7, LLM evaluation. <a href="https://cme295.stanford.edu/syllabus/" target="_blank" rel="noopener">web</a></span></li>
+<li id={`${prefijo}ref-28`}><span>Jimenez, C. E. et al. (2024). SWE-bench. Can language models resolve real-world GitHub issues? <i>ICLR</i>. <a href="https://arxiv.org/abs/2310.06770" target="_blank" rel="noopener">arXiv 2310.06770</a></span></li>
+<li id={`${prefijo}ref-29`}><span>Yao, S. et al. (2024). τ-bench. A benchmark for tool-agent-user interaction in real-world domains. <a href="https://arxiv.org/abs/2406.12045" target="_blank" rel="noopener">arXiv 2406.12045</a></span></li>
+<li id={`${prefijo}ref-30`}><span>Karpathy, A. (2022). <i>Neural Networks. Zero to Hero</i>. <a href="https://youtube.com/playlist?list=PLAqhIrjkxbuWI23v9cThsA9GvCAUhRvKZ" target="_blank" rel="noopener">playlist</a></span></li>

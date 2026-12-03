@@ -1,0 +1,147 @@
+---
+// Presentación de 10 diapositivas sobre el laboratorio. Pantalla completa, sin la barra del curso.
+import Head from '@/components/Head.astro';
+import { url } from '@/lib/url';
+import '@/styles/presentacion.css';
+---
+
+<!doctype html>
+<html lang="es">
+	<head>
+		<Head
+			title="Crea tu propio Transformer, presentación"
+			description="Presentación del laboratorio Crea tu propio Transformer del curso LLMs Done Right."
+		/>
+	</head>
+	<body>
+<div class="prog" id="prog"></div>
+
+<section class="slide cover">
+  <div class="txt">
+    <p class="eyebrow">Proyecto de hackatón</p>
+    <h1>Crea tu propio <em>Transformer</em></h1>
+    <p class="lead">Un laboratorio en el navegador para construir la arquitectura pieza a pieza, ver cuánto pesa y recorrer en 3D 138 modelos reales.</p>
+  </div>
+  <div class="city"><canvas id="cityCanvas"></canvas></div>
+</section>
+
+<section class="slide">
+  <p class="eyebrow">Parte 1, qué significa Transformer</p>
+  <h2>Una máquina que predice la siguiente pieza de texto</h2>
+  <div class="cols">
+    <div class="col"><ul class="pts">
+      <li><b>Lee toda la frase a la vez</b>No avanza palabra por palabra como las redes anteriores, y por eso se entrena en paralelo y escala.</li>
+      <li><b>Nació en 2017</b>En el artículo «Attention Is All You Need», pensado para traducir. Hoy es la base de GPT, Claude, Llama o Gemini.</li>
+      <li><b>Transforma vectores</b>Cada capa toma la representación de cada token y la convierte en otra un poco más rica en contexto. De ahí el nombre.</li>
+    </ul></div>
+    <div class="col"><div class="anim"><canvas data-concept="output"></canvas></div><p class="cap">Del último vector sale una probabilidad para cada token posible, y se elige uno.</p></div>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="eyebrow">Parte 1, primer paso</p>
+  <h2>El texto se convierte en números</h2>
+  <div class="cols">
+    <div class="col"><div class="anim"><canvas data-concept="tokens"></canvas></div><p class="cap"><b>Tokens.</b> La frase se trocea en piezas de un vocabulario fijo. Cada pieza es un número entero.</p></div>
+    <div class="col"><div class="anim"><canvas data-concept="embed"></canvas></div><p class="cap"><b>Embeddings.</b> Cada token se cambia por un vector: su significado en coordenadas.</p></div>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="eyebrow">Parte 1, la idea clave</p>
+  <h2>Attention: cada token mira a los demás</h2>
+  <div class="cols wide-r">
+    <div class="col"><ul class="pts">
+      <li><b>Una pregunta</b>Cada token pregunta a los anteriores quién tiene información útil para él.</li>
+      <li><b>Un reparto</b>Reparte su attention con pesos que suman uno y mezcla lo que recibe.</li>
+      <li><b>Muchas heads</b>Varias attentions en paralelo buscan relaciones distintas: sujeto y verbo, pronombres, estilo.</li>
+    </ul></div>
+    <div class="col"><div class="anim"><canvas data-concept="attn"></canvas></div><p class="cap">Así «estaba» sabe que el sujeto es «gato» aunque haya palabras por medio.</p></div>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="eyebrow">Parte 1, el bloque</p>
+  <h2>Un bloque sencillo, repetido muchas veces</h2>
+  <div class="flow">
+    <div style="--c: var(--heather)"><b>Normalizar</b><span>Mantiene los números en una escala estable.</span></div><i>→</i>
+    <div style="--c: var(--orange)"><b>Attention</b><span>El token recoge contexto de los demás.</span></div><i>→</i>
+    <div style="--c: var(--kraft)"><b>Feed-forward</b><span>El token procesa por su cuenta lo que ha visto.</span></div><i>→</i>
+    <div style="--c: var(--ink2)"><b>Sumar</b><span>El resultado se añade al residual stream sin borrar lo anterior.</span></div>
+  </div>
+  <div class="cols" style="margin-top:1.6rem">
+    <div class="col"><div class="anim"><canvas data-concept="residual"></canvas></div><p class="cap">GPT-2 repite este bloque 12 veces. Los modelos actuales, entre 30 y más de 100.</p></div>
+    <div class="col"><div class="anim"><canvas data-concept="ffn"></canvas></div><p class="cap">En el feed-forward vive la mayor parte de los parámetros.</p></div>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="eyebrow">Parte 2, deep learning</p>
+  <h2>Nadie escribe las reglas: la red las aprende de ejemplos</h2>
+  <div class="cols wide-r">
+    <div class="col"><ul class="pts">
+      <li><b>1. Predecir</b>Se oculta el siguiente token de un texto real y el modelo apuesta cuál es.</li>
+      <li><b>2. Medir el error</b>Cuanta menos probabilidad dio al token correcto, mayor es el error.</li>
+      <li><b>3. Ajustar</b>El gradient descent mueve cada parámetro un poco en la dirección que reduce el error.</li>
+    </ul></div>
+    <div class="col"><div class="anim"><canvas id="trainCanvas"></canvas></div><p class="cap">Un Transformer es una red neuronal profunda: muchas capas con millones de parámetros que empiezan al azar. Repetido miles de millones de veces, el error baja y aparece el lenguaje.</p></div>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="eyebrow">Parte 2, deep learning a escala</p>
+  <h2>La misma receta, casi dos mil veces más grande en siete años</h2>
+  <div class="tiles">
+    <div class="tile"><span>2019, GPT-2 XL</span><b>1,5</b><small>mil millones de parámetros</small></div>
+    <div class="tile"><span>2024, Llama 3</span><b>8</b><small>mil millones de parámetros</small></div>
+    <div class="tile"><span>2024, DeepSeek V3</span><b>671</b><small>mil millones de parámetros</small></div>
+    <div class="tile"><span>2026, Kimi K3</span><b>2,8</b><small>billones de parámetros</small></div>
+  </div>
+  <div class="cols" style="margin-top:1.4rem; flex:0 0 auto; align-items:start">
+    <div class="card"><span class="sw" style="background:var(--kraft)"></span><h3>Mixture of Experts</h3><p>Se guardan muchísimos parámetros, pero cada token solo usa unos pocos expertos. Más conocimiento con el mismo cómputo.</p></div>
+    <div class="card"><span class="sw" style="background:var(--orange)"></span><h3>GQA y MLA</h3><p>Las heads comparten o comprimen keys y values para que la KV cache no se dispare con contextos largos.</p></div>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="eyebrow">Parte 3, el proyecto</p>
+  <h2>Dos formas de entender una arquitectura</h2>
+  <div class="cols" style="align-items:stretch">
+    <div class="card"><span class="n">01</span><h3>Constructor</h3><p>Cambias vocabulario, attention, normalización, feed-forward o profundidad. El modelo se redibuja en 3D y se recalculan tamaño, memoria y en qué dispositivo cabe.</p></div>
+    <div class="card"><span class="n">02</span><h3>Galería 3D</h3><p>Las 138 arquitecturas de la LLM Architecture Gallery de Sebastian Raschka como una ciudad. La altura son las capas, el grosor los parámetros y el color el tipo de capa.</p></div>
+  </div>
+  <p class="note">Inspirado en bbycroft.net/llm de Brendan Bycroft y en la galería de Sebastian Raschka.</p>
+</section>
+
+<section class="slide" style="padding-top:2.6rem">
+  <p class="eyebrow">Parte 3, demostración en vivo</p>
+  <h2 style="font-size:2.6rem">Cambia una pieza y mira qué pasa</h2>
+  <div class="live" data-src="#/crear"></div>
+</section>
+
+<section class="slide">
+  <p class="eyebrow">Parte 3, especificaciones técnicas</p>
+  <h2>Hecho a mano, sin una sola librería</h2>
+  <div class="tiles">
+    <div class="tile"><span>Dependencias</span><b>0</b><small>HTML, CSS y JavaScript puros. Sin compilación ni servidor.</small></div>
+    <div class="tile"><span>Código propio</span><b>2 136</b><small>líneas, unos 180 kB, más 100 kB de datos.</small></div>
+    <div class="tile"><span>Modelos reales</span><b>138</b><small>de 54 organizaciones y 12 países, de 2019 a 2026.</small></div>
+    <div class="tile"><span>Capas dibujadas</span><b>7 143</b><small>en una ciudad 3D navegable.</small></div>
+  </div>
+  <div class="cols three" style="margin-top:1.4rem; align-items:start; flex:0 0 auto">
+    <div class="card"><h3>Motor 3D propio</h3><p>WebGL2 directo: cubos instanciados, cámara orbital, selección por rayos y calidad adaptable.</p></div>
+    <div class="card"><h3>Cálculo real</h3><p>Parámetros, KV cache, memoria, cómputo, hardware y coste de entrenamiento según las piezas.</p></div>
+    <div class="card"><h3>Abrir y usar</h3><p>Funciona con doble clic y sin conexión. Cada diseño se comparte con un enlace.</p></div>
+  </div>
+  <p class="note">Parámetros exactos, comprobados con GPT-2 y Llama 3. Capacidades y costes son estimaciones. <a href={url("lab/#/crear")} style="color:var(--clay-d)">Abrir el constructor →</a></p>
+</section>
+
+<div class="bar" id="bar">
+  <span>Crea tu propio Transformer</span><span class="sp"></span><span id="count"></span>
+  <button id="prev" aria-label="Anterior">←</button><button id="next" aria-label="Siguiente">→</button>
+</div>
+		<script>
+			import '@/lab/presentacion.js';
+		</script>
+	</body>
+</html>

@@ -1,0 +1,37 @@
+---
+// Referencias de la clase 1. Las numera la lista y la bibliografía las reúne todas.
+// prefijo distingue los id cuando la bibliografía junta las seis listas en una página.
+interface Props {
+	prefijo?: string;
+}
+const { prefijo = "" } = Astro.props;
+---
+
+<li id={`${prefijo}ref-1`}><span>McCulloch, W. S. y Pitts, W. (1943). A logical calculus of the ideas immanent in nervous activity. <i>Bulletin of Mathematical Biophysics</i>, 5. <a href="https://doi.org/10.1007/BF02478259" target="_blank" rel="noopener">doi</a></span></li>
+<li id={`${prefijo}ref-2`}><span>Rosenblatt, F. (1958). The perceptron. A probabilistic model for information storage and organization in the brain. <i>Psychological Review</i>, 65(6). <a href="https://doi.org/10.1037/h0042519" target="_blank" rel="noopener">doi</a></span></li>
+<li id={`${prefijo}ref-3`}><span>Novikoff, A. B. J. (1962). On convergence proofs on perceptrons. <i>Symposium on the Mathematical Theory of Automata</i>, 12.</span></li>
+<li id={`${prefijo}ref-4`}><span>Minsky, M. y Papert, S. (1969). <i>Perceptrons. An introduction to computational geometry</i>. MIT Press.</span></li>
+<li id={`${prefijo}ref-5`}><span>Rumelhart, D. E., Hinton, G. E. y Williams, R. J. (1986). Learning representations by back-propagating errors. <i>Nature</i>, 323. <a href="https://doi.org/10.1038/323533a0" target="_blank" rel="noopener">doi</a></span></li>
+<li id={`${prefijo}ref-6`}><span>Cybenko, G. (1989). Approximation by superpositions of a sigmoidal function. <i>Mathematics of Control, Signals and Systems</i>, 2. <a href="https://doi.org/10.1007/BF02551274" target="_blank" rel="noopener">doi</a></span></li>
+<li id={`${prefijo}ref-7`}><span>Hornik, K., Stinchcombe, M. y White, H. (1989). Multilayer feedforward networks are universal approximators. <i>Neural Networks</i>, 2(5). <a href="https://doi.org/10.1016/0893-6080(89)90020-8" target="_blank" rel="noopener">doi</a></span></li>
+<li id={`${prefijo}ref-8`}><span>Zhang, C., Bengio, S., Hardt, M., Recht, B. y Vinyals, O. (2017). Understanding deep learning requires rethinking generalization. <i>ICLR</i>. <a href="https://arxiv.org/abs/1611.03530" target="_blank" rel="noopener">arXiv 1611.03530</a></span></li>
+<li id={`${prefijo}ref-9`}><span>Mitchell, T. M. (1980). The need for biases in learning generalizations. Rutgers University, CBM-TR-117.</span></li>
+<li id={`${prefijo}ref-10`}><span>Wolpert, D. H. (1996). The lack of a priori distinctions between learning algorithms. <i>Neural Computation</i>, 8(7). <a href="https://doi.org/10.1162/neco.1996.8.7.1341" target="_blank" rel="noopener">doi</a></span></li>
+<li id={`${prefijo}ref-11`}><span>Hubel, D. H. y Wiesel, T. N. (1962). Receptive fields, binocular interaction and functional architecture in the cat's visual cortex. <i>Journal of Physiology</i>, 160. <a href="https://doi.org/10.1113/jphysiol.1962.sp006837" target="_blank" rel="noopener">doi</a></span></li>
+<li id={`${prefijo}ref-12`}><span>Fukushima, K. (1980). Neocognitron. A self-organizing neural network model for a mechanism of pattern recognition unaffected by shift in position. <i>Biological Cybernetics</i>, 36. <a href="https://doi.org/10.1007/BF00344251" target="_blank" rel="noopener">doi</a></span></li>
+<li id={`${prefijo}ref-13`}><span>LeCun, Y., Bottou, L., Bengio, Y. y Haffner, P. (1998). Gradient-based learning applied to document recognition. <i>Proceedings of the IEEE</i>, 86(11). <a href="https://doi.org/10.1109/5.726791" target="_blank" rel="noopener">doi</a></span></li>
+<li id={`${prefijo}ref-14`}><span>Krizhevsky, A., Sutskever, I. y Hinton, G. E. (2012). ImageNet classification with deep convolutional neural networks. <i>NeurIPS</i>. <a href="https://papers.nips.cc/paper/4824-imagenet-classification-with-deep-convolutional-neural-networks" target="_blank" rel="noopener">pdf</a></span></li>
+<li id={`${prefijo}ref-15`}><span>He, K., Zhang, X., Ren, S. y Sun, J. (2016). Deep residual learning for image recognition. <i>CVPR</i>. <a href="https://arxiv.org/abs/1512.03385" target="_blank" rel="noopener">arXiv 1512.03385</a></span></li>
+<li id={`${prefijo}ref-16`}><span>Elman, J. L. (1990). Finding structure in time. <i>Cognitive Science</i>, 14(2). <a href="https://doi.org/10.1207/s15516709cog1402_1" target="_blank" rel="noopener">doi</a></span></li>
+<li id={`${prefijo}ref-17`}><span>Bengio, Y., Simard, P. y Frasconi, P. (1994). Learning long-term dependencies with gradient descent is difficult. <i>IEEE Transactions on Neural Networks</i>, 5(2). <a href="https://doi.org/10.1109/72.279181" target="_blank" rel="noopener">doi</a></span></li>
+<li id={`${prefijo}ref-18`}><span>Hochreiter, S. y Schmidhuber, J. (1997). Long short-term memory. <i>Neural Computation</i>, 9(8). <a href="https://doi.org/10.1162/neco.1997.9.8.1735" target="_blank" rel="noopener">doi</a></span></li>
+<li id={`${prefijo}ref-19`}><span>Mikolov, T., Chen, K., Corrado, G. y Dean, J. (2013). Efficient estimation of word representations in vector space. <i>ICLR Workshop</i>. <a href="https://arxiv.org/abs/1301.3781" target="_blank" rel="noopener">arXiv 1301.3781</a></span></li>
+<li id={`${prefijo}ref-20`}><span>Karpathy, A. (2022). The spelled-out intro to neural networks and backpropagation. Building micrograd. <i>Neural Networks. Zero to Hero</i>. <a href="https://youtube.com/playlist?list=PLAqhIrjkxbuWI23v9cThsA9GvCAUhRvKZ" target="_blank" rel="noopener">playlist</a></span></li>
+<li id={`${prefijo}ref-21`}><span>Sutskever, I., Vinyals, O. y Le, Q. V. (2014). Sequence to sequence learning with neural networks. <i>NeurIPS</i>. <a href="https://arxiv.org/abs/1409.3215" target="_blank" rel="noopener">arXiv 1409.3215</a></span></li>
+<li id={`${prefijo}ref-22`}><span>Bahdanau, D., Cho, K. y Bengio, Y. (2015). Neural machine translation by jointly learning to align and translate. <i>ICLR</i>. <a href="https://arxiv.org/abs/1409.0473" target="_blank" rel="noopener">arXiv 1409.0473</a></span></li>
+<li id={`${prefijo}ref-23`}><span>Vaswani, A., Shazeer, N., Parmar, N., Uszkoreit, J., Jones, L., Gomez, A. N., Kaiser, Ł. y Polosukhin, I. (2017). Attention is all you need. <i>NeurIPS</i>. <a href="https://arxiv.org/abs/1706.03762" target="_blank" rel="noopener">arXiv 1706.03762</a></span></li>
+<li id={`${prefijo}ref-24`}><span>Dosovitskiy, A. et al. (2021). An image is worth 16x16 words. Transformers for image recognition at scale. <i>ICLR</i>. <a href="https://arxiv.org/abs/2010.11929" target="_blank" rel="noopener">arXiv 2010.11929</a></span></li>
+<li id={`${prefijo}ref-25`}><span>Sutton, R. (2019). The bitter lesson. <a href="http://www.incompleteideas.net/IncIdeas/BitterLesson.html" target="_blank" rel="noopener">incompleteideas.net</a></span></li>
+<li id={`${prefijo}ref-26`}><span>Raschka, S. (2025). <a href="https://sebastianraschka.com/llm-architecture-gallery/" target="_blank" rel="noopener">LLM Architecture Gallery</a>. Fichas de GPT-2 XL y xLSTM 7B.</span></li>
+<li id={`${prefijo}ref-27`}><span>Battaglia, P. W. et al. (2018). Relational inductive biases, deep learning, and graph networks. <a href="https://arxiv.org/abs/1806.01261" target="_blank" rel="noopener">arXiv 1806.01261</a></span></li>
+<li id={`${prefijo}ref-28`}><span>Bronstein, M. M., Bruna, J., Cohen, T. y Veličković, P. (2021). Geometric Deep Learning. Grids, Groups, Graphs, Geodesics, and Gauges. <a href="https://arxiv.org/abs/2104.13478" target="_blank" rel="noopener">arXiv 2104.13478</a></span></li>

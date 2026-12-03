@@ -1,0 +1,41 @@
+---
+// Referencias de la clase 2. Las numera la lista y la bibliografía las reúne todas.
+// prefijo distingue los id cuando la bibliografía junta las seis listas en una página.
+interface Props {
+	prefijo?: string;
+}
+const { prefijo = "" } = Astro.props;
+---
+
+<li id={`${prefijo}ref-1`}><span>Sennrich, R., Haddow, B. y Birch, A. (2016). Neural machine translation of rare words with subword units. <i>ACL</i>. <a href="https://arxiv.org/abs/1508.07909" target="_blank" rel="noopener">arXiv 1508.07909</a></span></li>
+<li id={`${prefijo}ref-2`}><span>Radford, A., Wu, J., Child, R., Luan, D., Amodei, D. y Sutskever, I. (2019). Language models are unsupervised multitask learners. OpenAI. <a href="https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf" target="_blank" rel="noopener">pdf</a></span></li>
+<li id={`${prefijo}ref-3`}><span>Yang, A. et al. (2025). Qwen3 technical report. <a href="https://arxiv.org/abs/2505.09388" target="_blank" rel="noopener">arXiv 2505.09388</a></span></li>
+<li id={`${prefijo}ref-4`}><span>Grattafiori, A. et al. (2024). The Llama 3 herd of models. <a href="https://arxiv.org/abs/2407.21783" target="_blank" rel="noopener">arXiv 2407.21783</a></span></li>
+<li id={`${prefijo}ref-5`}><span>Gemma Team (2025). Gemma 3 technical report. <a href="https://arxiv.org/abs/2503.19786" target="_blank" rel="noopener">arXiv 2503.19786</a></span></li>
+<li id={`${prefijo}ref-6`}><span>Press, O. y Wolf, L. (2017). Using the output embedding to improve language models. <i>EACL</i>. <a href="https://arxiv.org/abs/1608.05859" target="_blank" rel="noopener">arXiv 1608.05859</a></span></li>
+<li id={`${prefijo}ref-7`}><span>Vaswani, A. et al. (2017). Attention is all you need. <i>NeurIPS</i>. <a href="https://arxiv.org/abs/1706.03762" target="_blank" rel="noopener">arXiv 1706.03762</a></span></li>
+<li id={`${prefijo}ref-8`}><span>Shazeer, N. (2019). Fast transformer decoding. One write-head is all you need. <a href="https://arxiv.org/abs/1911.02150" target="_blank" rel="noopener">arXiv 1911.02150</a></span></li>
+<li id={`${prefijo}ref-9`}><span>Ainslie, J., Lee-Thorp, J., de Jong, M., Zemlyanskiy, Y., Lebrón, F. y Sanghai, S. (2023). GQA. Training generalized multi-query transformer models from multi-head checkpoints. <i>EMNLP</i>. <a href="https://arxiv.org/abs/2305.13245" target="_blank" rel="noopener">arXiv 2305.13245</a></span></li>
+<li id={`${prefijo}ref-10`}><span>DeepSeek-AI (2024). DeepSeek-V2. A strong, economical, and efficient mixture-of-experts language model. <a href="https://arxiv.org/abs/2405.04434" target="_blank" rel="noopener">arXiv 2405.04434</a></span></li>
+<li id={`${prefijo}ref-11`}><span>Su, J., Lu, Y., Pan, S., Murtadha, A., Wen, B. y Liu, Y. (2021). RoFormer. Enhanced transformer with rotary position embedding. <a href="https://arxiv.org/abs/2104.09864" target="_blank" rel="noopener">arXiv 2104.09864</a></span></li>
+<li id={`${prefijo}ref-12`}><span>Kazemnejad, A., Padhi, I., Ramamurthy, K. N., Das, P. y Reddy, S. (2023). The impact of positional encoding on length generalization in transformers. <i>NeurIPS</i>. <a href="https://arxiv.org/abs/2305.19466" target="_blank" rel="noopener">arXiv 2305.19466</a></span></li>
+<li id={`${prefijo}ref-13`}><span>Xiong, R. et al. (2020). On layer normalization in the transformer architecture. <i>ICML</i>. <a href="https://arxiv.org/abs/2002.04745" target="_blank" rel="noopener">arXiv 2002.04745</a></span></li>
+<li id={`${prefijo}ref-14`}><span>OLMo Team (2024). 2 OLMo 2 Furious. <a href="https://arxiv.org/abs/2501.00656" target="_blank" rel="noopener">arXiv 2501.00656</a></span></li>
+<li id={`${prefijo}ref-15`}><span>Zhang, B. y Sennrich, R. (2019). Root mean square layer normalization. <i>NeurIPS</i>. <a href="https://arxiv.org/abs/1910.07467" target="_blank" rel="noopener">arXiv 1910.07467</a></span></li>
+<li id={`${prefijo}ref-16`}><span>Henry, A., Dachapally, P. R., Pawar, S. y Chen, Y. (2020). Query-key normalization for transformers. <i>Findings of EMNLP</i>. <a href="https://arxiv.org/abs/2010.04245" target="_blank" rel="noopener">arXiv 2010.04245</a></span></li>
+<li id={`${prefijo}ref-17`}><span>Shazeer, N. (2020). GLU variants improve transformer. <a href="https://arxiv.org/abs/2002.05202" target="_blank" rel="noopener">arXiv 2002.05202</a></span></li>
+<li id={`${prefijo}ref-18`}><span>Shazeer, N., Mirhoseini, A., Maziarz, K., Davis, A., Le, Q., Hinton, G. y Dean, J. (2017). Outrageously large neural networks. The sparsely-gated mixture-of-experts layer. <i>ICLR</i>. <a href="https://arxiv.org/abs/1701.06538" target="_blank" rel="noopener">arXiv 1701.06538</a></span></li>
+<li id={`${prefijo}ref-19`}><span>Fedus, W., Zoph, B. y Shazeer, N. (2022). Switch transformers. Scaling to trillion parameter models with simple and efficient sparsity. <i>JMLR</i>, 23. <a href="https://arxiv.org/abs/2101.03961" target="_blank" rel="noopener">arXiv 2101.03961</a></span></li>
+<li id={`${prefijo}ref-20`}><span>Dai, D. et al. (2024). DeepSeekMoE. Towards ultimate expert specialization in mixture-of-experts language models. <a href="https://arxiv.org/abs/2401.06066" target="_blank" rel="noopener">arXiv 2401.06066</a></span></li>
+<li id={`${prefijo}ref-21`}><span>DeepSeek-AI (2024). DeepSeek-V3 technical report. <a href="https://arxiv.org/abs/2412.19437" target="_blank" rel="noopener">arXiv 2412.19437</a></span></li>
+<li id={`${prefijo}ref-22`}><span>Jiang, A. Q. et al. (2024). Mixtral of experts. <a href="https://arxiv.org/abs/2401.04088" target="_blank" rel="noopener">arXiv 2401.04088</a></span></li>
+<li id={`${prefijo}ref-23`}><span>Meta AI (2025). The Llama 4 herd. <a href="https://ai.meta.com/blog/llama-4-multimodal-intelligence/" target="_blank" rel="noopener">blog</a></span></li>
+<li id={`${prefijo}ref-24`}><span>OpenAI (2025). gpt-oss-120b and gpt-oss-20b model card. <a href="https://arxiv.org/abs/2508.10925" target="_blank" rel="noopener">arXiv 2508.10925</a></span></li>
+<li id={`${prefijo}ref-25`}><span>Beltagy, I., Peters, M. E. y Cohan, A. (2020). Longformer. The long-document transformer. <a href="https://arxiv.org/abs/2004.05150" target="_blank" rel="noopener">arXiv 2004.05150</a></span></li>
+<li id={`${prefijo}ref-26`}><span>Jiang, A. Q. et al. (2023). Mistral 7B. <a href="https://arxiv.org/abs/2310.06825" target="_blank" rel="noopener">arXiv 2310.06825</a></span></li>
+<li id={`${prefijo}ref-27`}><span>Katharopoulos, A., Vyas, A., Pappas, N. y Fleuret, F. (2020). Transformers are RNNs. Fast autoregressive transformers with linear attention. <i>ICML</i>. <a href="https://arxiv.org/abs/2006.16236" target="_blank" rel="noopener">arXiv 2006.16236</a></span></li>
+<li id={`${prefijo}ref-28`}><span>Gu, A. y Dao, T. (2023). Mamba. Linear-time sequence modeling with selective state spaces. <a href="https://arxiv.org/abs/2312.00752" target="_blank" rel="noopener">arXiv 2312.00752</a>. Dao, T. y Gu, A. (2024). Transformers are SSMs. <i>ICML</i>. <a href="https://arxiv.org/abs/2405.21060" target="_blank" rel="noopener">arXiv 2405.21060</a></span></li>
+<li id={`${prefijo}ref-29`}><span>Yang, S., Kautz, J. y Hatamizadeh, A. (2024). Gated delta networks. Improving Mamba2 with delta rule. <a href="https://arxiv.org/abs/2412.06464" target="_blank" rel="noopener">arXiv 2412.06464</a></span></li>
+<li id={`${prefijo}ref-30`}><span>Raschka, S. (2025). <a href="https://sebastianraschka.com/llm-architecture-gallery/" target="_blank" rel="noopener">LLM Architecture Gallery</a>. Fichas de los modelos citados en esta clase, con mezcla de capas y cache por token.</span></li>
+<li id={`${prefijo}ref-31`}><span>Zhu, R. et al. (2025). Scaling latent reasoning via looped language models. <a href="https://arxiv.org/abs/2510.25741" target="_blank" rel="noopener">arXiv 2510.25741</a></span></li>
+<li id={`${prefijo}ref-32`}><span>Hashimoto, T. y Liang, P. (2026). CS336, lecciones 3 y 4. <a href="https://cs336.stanford.edu/" target="_blank" rel="noopener">cs336.stanford.edu</a>. Amidi, A. y Amidi, S. (2026). CME 295, lecciones 1 y 2. <a href="https://cme295.stanford.edu/syllabus/" target="_blank" rel="noopener">cme295.stanford.edu</a>. Serein. LLM Math, secciones 01 a 07 y 19. <a href="https://avidlive.ai/llm-math" target="_blank" rel="noopener">avidlive.ai/llm-math</a></span></li>

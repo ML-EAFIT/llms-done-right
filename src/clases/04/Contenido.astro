@@ -1,0 +1,97 @@
+---
+// Texto de la clase 4. Cada sección es un tema con su cita. Los enlaces internos pasan por url().
+import Modelos from '@/components/Modelos.astro';
+import { url } from '@/lib/url';
+---
+
+<section class="seccion">
+  <h3><small>2022</small>Por qué no basta predecir</h3>
+  <p>Un modelo preentrenado maximiza la probabilidad del siguiente token sobre texto de internet. Ante una instrucción, la continuación más probable suele ser otra instrucción parecida, no la respuesta. Ouyang y colaboradores lo resuelven en InstructGPT con tres etapas. Ajuste supervisado con demostraciones humanas, un modelo de recompensa entrenado con comparaciones por pares, y aprendizaje por refuerzo con PPO contra esa recompensa. El resultado que cambió el campo es que los etiquetadores prefieren las salidas del InstructGPT de 1,3 B de parámetros a las del GPT-3 de 175 B, cien veces más grande <a href="#ref-1">[1]</a>.</p>
+  <div class="dato"><span class="n">1,3 B &gt; 175 B</span><span class="t">InstructGPT de 1,3 B preferido por humanos frente a GPT-3 de 175 B. Ouyang et al., 2022, Figura 1 y resumen.</span></div>
+</section>
+
+<section class="seccion">
+  <h3><small>SFT</small>Ajuste supervisado e instrucciones</h3>
+  <p>FLAN muestra que entrenar un modelo de 137 B sobre 62 datasets reescritos como instrucciones en lenguaje natural mejora el rendimiento en tareas que no se vieron <a href="#ref-2">[2]</a>. LIMA va más lejos y entrena LLaMA 65B con solo 1000 ejemplos cuidados, con resultados competitivos. Su hipótesis de alineación superficial dice que el conocimiento ya está en el preentrenamiento y que el SFT enseña sobre todo el formato y el estilo <a href="#ref-3">[3]</a>. En la práctica la pérdida es la misma de siempre, pero enmascarada para que solo cuenten los tokens que escribió el asistente.</p>
+<pre class="codigo"><span class="c"># plantilla de chat y máscara de pérdida</span>
+ids = tokenizar(<span class="s">"&lt;|user|&gt;Explica RoPE&lt;|end|&gt;&lt;|assistant|&gt;RoPE rota...&lt;|end|&gt;"</span>)
+mascara = np.zeros(len(ids)); mascara[inicio_asistente:] = 1.0
+perdida = -(mascara * log_p[ids]).sum() / mascara.sum()</pre>
+  <p>LoRA congela la matriz original y aprende un delta de rango bajo, <code>W + B @ A</code>, con <code>B</code> inicializada a cero. En GPT-3 175B reduce los parámetros entrenables unas 10 000 veces y la memoria de GPU unas 3 veces <a href="#ref-4">[4]</a>. QLoRA guarda los pesos base en 4 bits con el tipo NormalFloat y permite ajustar un modelo de 65 B en una sola GPU de 48 GB sin perder rendimiento frente a 16 bits <a href="#ref-5">[5]</a>.</p>
+<pre class="codigo">d, r = 4096, 8
+A = rng.normal(size=(r, d)) / np.sqrt(d)
+B = np.zeros((d, r))              <span class="c"># arranque en cero, la red no cambia</span>
+params = A.size + B.size          <span class="c"># 65 536 frente a 16 777 216, un 0,39 %</span></pre>
+  <a class="codigo-link" href={url('codigo/04_lora.py')}>codigo/04_lora.py</a>
+</section>
+
+<section class="seccion">
+  <h3><small>Recompensa</small>Preferencias, Bradley y Terry y el objetivo de RLHF</h3>
+  <p>Comparar dos respuestas es más fiable que puntuar una. El modelo de Bradley y Terry asigna a cada respuesta una puntuación latente y define la probabilidad de que una gane como la sigmoide de la diferencia <a href="#ref-6">[6]</a>. Christiano y colaboradores lo llevan al aprendizaje por refuerzo profundo en 2017 y Stiennon y colaboradores al resumen de texto en 2020 <a href="#ref-7">[7]</a> <a href="#ref-8">[8]</a>. El objetivo de RLHF maximiza la recompensa esperada bajo la política menos una penalización KL respecto al modelo de referencia. Sin esa penalización la política explota los errores del modelo de recompensa <a href="#ref-1">[1]</a>.</p>
+</section>
+
+<section class="seccion">
+  <h3><small>1992 a 2017</small>REINFORCE, baseline y PPO</h3>
+  <p>Williams demuestra que el gradiente de la recompensa esperada se estima con la recompensa multiplicada por el gradiente del logaritmo de la política <a href="#ref-9">[9]</a>. Restar un baseline que no dependa de la acción no cambia la esperanza, pero sí la varianza. El script de la clase lo mide en un bandido de cinco brazos. Con baseline la norma media del gradiente baja de 0,68 a 0,15 y el brazo elegido es el mismo. Con un crítico que estima el valor del estado como baseline se llega a la ventaja y a los métodos actor y crítico <a href="#ref-10">[10]</a>.</p>
+<pre class="codigo"><span class="k">def</span> grad_log_pi(theta, a):     <span class="c"># política softmax</span>
+    p = softmax(theta)
+    g = -p; g[a] += 1.0
+    <span class="k">return</span> g
+
+a = rng.choice(K, p=softmax(theta))
+r = recompensa(a)
+theta += eta * (r - b) * grad_log_pi(theta, a)</pre>
+  <a class="codigo-link" href={url('codigo/04_reinforce_bandido.py')}>codigo/04_reinforce_bandido.py</a>
+  <p>PPO recorta el ratio entre la política nueva y la vieja a un intervalo de 1 menos épsilon a 1 más épsilon, con épsilon igual a 0,2 en el paper, y toma el mínimo con el objetivo sin recortar. Eso permite varias épocas sobre los mismos rollouts sin que la política se aleje <a href="#ref-11">[11]</a>. Gao, Schulman y Hilton muestran con un modelo de recompensa de oro que la recompensa proxy sube siempre mientras la verdadera sube y luego cae. La raíz de la KL respecto a la referencia es la unidad natural de cuánto se ha optimizado <a href="#ref-12">[12]</a>.</p>
+</section>
+
+<section class="seccion">
+  <h3><small>2023</small>DPO. Preferencias sin modelo de recompensa</h3>
+  <p>Rafailov y colaboradores parten de que el objetivo de RLHF con KL tiene solución cerrada, despejan la recompensa en función de la política y la sustituyen en la pérdida de Bradley y Terry. La función de partición se cancela en la diferencia y queda una pérdida supervisada sobre parejas de respuestas <a href="#ref-13">[13]</a>. El gradiente sube la probabilidad de la respuesta elegida y baja la de la rechazada, con un peso que es grande cuando la recompensa implícita ordena mal la pareja y se apaga cuando ya la ordena bien. Lo que se pierde es que las parejas vienen de otra política. DPO es off-policy. Llama 3 y Tülu 3 lo usan en su receta publicada <a href="#ref-14">[14]</a> <a href="#ref-15">[15]</a>.</p>
+<pre class="codigo"><span class="k">def</span> perdida_dpo(lp_w, lp_l, ref_w, ref_l, beta=0.1):
+    margen = beta * ((lp_w - ref_w) - (lp_l - ref_l))
+    <span class="k">return</span> -np.log(sigmoide(margen))</pre>
+  <a class="codigo-link" href={url('codigo/04_dpo.py')}>codigo/04_dpo.py</a>
+</section>
+
+<section class="seccion">
+  <h3><small>2024 a 2025</small>GRPO y recompensas verificables</h3>
+  <p>Cuando la recompensa es una comprobación, comparar la respuesta final en matemáticas o correr los tests en código, no hay modelo de recompensa que sobreoptimizar. Tülu 3 acuña el nombre RLVR <a href="#ref-15">[15]</a>. GRPO, propuesto en DeepSeekMath, muestrea un grupo de respuestas por pregunta y calcula la ventaja de cada una como su recompensa normalizada dentro del grupo. Desaparece el crítico y con él un modelo entrenable y su memoria <a href="#ref-16">[16]</a>.</p>
+<pre class="codigo"><span class="k">def</span> ventaja_grpo(r):
+    r = np.asarray(r, float)
+    <span class="k">return</span> (r - r.mean()) / (r.std() + 1e-6)</pre>
+  <a class="codigo-link" href={url('codigo/04_grpo.py')}>codigo/04_grpo.py</a>
+  <p>Liu y colaboradores señalan dos sesgos. Dividir por la desviación típica no es un baseline válido y da más peso a las preguntas muy fáciles o muy difíciles. Normalizar por longitud penaliza menos por token las respuestas incorrectas largas, y las cadenas de pensamiento crecen sin mejorar. Quitar ambos términos recupera un estimador insesgado <a href="#ref-17">[17]</a>.</p>
+  <p>DeepSeek R1-Zero aplica GRPO directamente sobre el modelo base V3, sin SFT, con una recompensa de exactitud y otra de formato. En AIME 2024 el pass@1 sube de 15,6 a 71,0 por ciento y la longitud de las respuestas crece durante el entrenamiento. La receta completa de R1 añade un SFT de arranque, RL de razonamiento con recompensa de consistencia de idioma, un SFT por muestreo con rechazo de unos 800 000 ejemplos, y una RL final que mezcla recompensas verificables y preferencias. Los mismos 800 000 ejemplos destilan razonamiento en Qwen 2.5 y Llama sin RL. El paper documenta también lo que no funcionó, los modelos de recompensa de proceso y la búsqueda MCTS <a href="#ref-18">[18]</a>.</p>
+  <div class="dato"><span class="n">15,6 71,0</span><span class="t">AIME 2024 pass@1 de DeepSeek V3 base a R1-Zero solo con RL. DeepSeek-AI, 2025, Tabla 2.</span></div>
+  <p>Qwen3 encadena SFT de cadenas largas, RL de razonamiento con solo 3995 pares de pregunta y verificador filtrados por dificultad, una etapa de fusión que mezcla datos con y sin pensamiento, y una RL general. Una etiqueta especial corta el pensamiento cuando se agota el presupuesto <a href="#ref-19">[19]</a>.</p>
+  <Modelos slugs={['deepseek-r1', 'deepseek-v3', 'qwen3-8b', 'qwen3-4b', 'qwen3-0-6b']} />
+  <p class="cita">R1 tiene la misma arquitectura que V3. Lo que cambia es la receta. Fichas de la galería de Raschka.</p>
+</section>
+
+<section class="seccion">
+  <h3><small>2015 a 2025</small>Destilación</h3>
+  <p>Hinton, Vinyals y Dean entrenan un alumno sobre las probabilidades del maestro suavizadas con temperatura. Las probabilidades pequeñas dicen qué se parece a qué <a href="#ref-20">[20]</a>. La destilación de R1 es off-policy, el alumno imita texto que nunca generaría. La destilación on-policy de Agarwal y colaboradores hace que el alumno genere y el maestro puntúe cada token, una señal densa que corrige los errores que el alumno comete de verdad <a href="#ref-21">[21]</a> <a href="#ref-22">[22]</a>.</p>
+</section>
+
+<section class="seccion">
+  <h3><small>Recetas abiertas</small>Modelos para estudiar la receta completa</h3>
+  <p>OLMo 3 publica pesos, datos de cada etapa, código y puntos de control intermedios, con SFT, DPO y RLVR documentados <a href="#ref-23">[23]</a>. INTELLECT-3 mantiene la arquitectura de GLM-4.5-Air y todo el cambio de capacidad viene de SFT y RL a gran escala. GPT-OSS ofrece pesos abiertos con esfuerzo de razonamiento ajustable <a href="#ref-24">[24]</a>.</p>
+  <Modelos slugs={['olmo-3-7b', 'olmo-3-32b', 'intellect-3', 'gpt-oss-20b', 'kimi-k2', 'phi-4', 'smollm3-3b']} />
+  <p class="cita">Fichas de la galería de Raschka. INTELLECT-3 es el ejemplo más limpio de que la receta y no la arquitectura explica el salto.</p>
+</section>
+
+<section class="seccion">
+  <h3><small>El mensaje</small>Optimizar un objetivo cambia las propiedades del modelo</h3>
+  <table class="tabla">
+    <thead><tr><th></th><th>Preentrenamiento y SFT</th><th>RL</th></tr></thead>
+    <tbody>
+      <tr><td>datos</td><td>vienen de fuera</td><td>los genera el propio modelo</td></tr>
+      <tr><td>señal</td><td>un token correcto por posición</td><td>un número por respuesta</td></tr>
+      <tr><td>qué aprende</td><td>imitar la distribución</td><td>maximizar el objetivo</td></tr>
+      <tr><td>riesgo</td><td>memorizar</td><td>explotar la recompensa, perder entropía</td></tr>
+      <tr><td>calibración</td><td>buena</td><td>se pierde por defecto</td></tr>
+    </tbody>
+  </table>
+  <p>El informe técnico de GPT-4 muestra que el modelo base está bien calibrado y que tras el post-training esa calibración se pierde <a href="#ref-25">[25]</a>. Un modelo tras RL ya no es un modelo probabilístico del texto. Es una política. La clase 6 trata de cómo experimentar con todo esto sin engañarse.</p>
+</section>

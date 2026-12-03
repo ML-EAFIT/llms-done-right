@@ -1,0 +1,19 @@
+---
+// Tarjeta de la columna lateral. Con anim lleva una figura animada bajo el título.
+import type { Anim } from '@/data/anim';
+
+interface Props {
+	titulo: string;
+	anim?: Anim;
+}
+
+const { titulo, anim } = Astro.props;
+---
+
+<section class="widget">
+	<h2 class="widget-title">{titulo}</h2>
+	{anim && <canvas class="widget-fig" data-anim={anim} aria-hidden="true" />}
+	<div class="widget-body">
+		<slot />
+	</div>
+</section>

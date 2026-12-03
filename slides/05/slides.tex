@@ -1,0 +1,746 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{../tema/beamerthemeldr}
+
+\title{LLM systems}
+\subtitle{LLMs Done Right. Clase 5 de 6}
+\author{Jerónimo Hoyos Botero}
+\figuraportada{%
+\begin{tikzpicture}[scale=0.6]
+  \foreach \i/\w/\c in {0/4.6/ldrsky,1/3.4/ldrsky2,2/2.2/ldrline,3/1.1/ldrnavy}{
+    \fill[\c,draw=ldrnavy] (-\w/2,\i*0.95) rectangle (\w/2,\i*0.95+0.8);}
+\end{tikzpicture}}
+
+\begin{document}
+\begin{frame}[plain]\titlepage\end{frame}
+
+\begin{frame}{De dónde sale esta clase}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\small
+\begin{itemize}
+\item \textbf{CME 295} Lecture 5, LLM systems
+\item \textbf{CS336} Lectures 5 a 8, GPUs, kernels y paralelismo
+\item \textbf{LLM Math}, secciones 13, 15 y 20
+\item \textbf{LLM Architecture Gallery}, Sebastian Raschka, columna KV cache
+\end{itemize}
+\column{0.46\textwidth}
+\begin{nota}[Regla del curso]
+Cada número viene de un paper o de una hoja de especificaciones. Cada técnica se asocia a un modelo que puedes correr.
+\end{nota}
+\end{columns}
+\end{frame}
+
+\begin{frame}{El mapa de hoy}
+\centering
+\begin{tikzpicture}[x=2.25cm,every node/.style={align=center}]
+\foreach \i/\t in {1/Contar,2/La GPU,3/La atención\\y su cache,4/Más tokens\\por pasada,5/Menos bits,6/Muchas\\GPUs}{
+  \node[draw=ldrline,fill=white,minimum width=2cm,minimum height=1.5cm,font=\small] (n\i) at (\i,0) {\t};}
+\foreach \i [evaluate=\i as \j using int(\i+1)] in {1,...,5}\draw[-{Stealth},ldrgrey] (n\i)--(n\j);
+\end{tikzpicture}
+\vspace{6mm}
+\mensaje{El cuello de botella es la memoria, no los FLOPs}
+\end{frame}
+
+% =====================================================================
+\seccion{Contar}{%
+\begin{tikzpicture}[scale=0.8]
+  \foreach \i/\h in {0/1,1/2.2,2/1.5,3/3}{\fill[white,opacity=0.8] (\i*0.8,0) rectangle (\i*0.8+0.6,\h);}
+\end{tikzpicture}}
+
+\begin{frame}{Cuánto cuesta un token}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\[ C_{\text{inferencia}}\approx 2N \qquad C_{\text{entrenamiento}}\approx 6N \]
+\begin{tikzpicture}
+\begin{axis}[width=7cm,height=4cm,ybar,bar width=12mm,ymin=0,ymax=60,ylabel={\scriptsize GFLOP por token},symbolic x coords={inferencia,entrenamiento},xtick=data,x tick label style={font=\scriptsize},y tick label style={font=\scriptsize},nodes near coords,every node near coord/.append style={font=\scriptsize}]
+\addplot[fill=ldrnavy,draw=none] coordinates {(inferencia,16) (entrenamiento,48)};
+\end{axis}
+\end{tikzpicture}
+\column{0.46\textwidth}
+\begin{tarjeta}{Por qué 2 y por qué 6}
+Cada peso hace una multiplicación y una suma en la pasada hacia adelante. La pasada hacia atrás cuesta el doble.
+\end{tarjeta}
+\begin{tarjeta}{Ejemplo}
+Un modelo de 8 B de parámetros gasta 16 GFLOP por token generado y 48 GFLOP por token entrenado.
+\end{tarjeta}
+\end{columns}
+\fuente{Kaplan et al., 2020. Scaling laws for neural language models. Sección 2.1. Término de atención omitido}
+\end{frame}
+
+\begin{frame}{Cuánto pesa un parámetro}
+\centering
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Precisión} & \textbf{bytes} & \textbf{8 B de pesos} & \textbf{405 B de pesos}\\
+\midrule
+fp32 & 4 & 32 GB & 1,6 TB\\
+bf16 & 2 & 16 GB & 810 GB\\
+fp8 & 1 & 8 GB & 405 GB\\
+int4 & 0,5 & 4 GB & 203 GB\\
+\bottomrule
+\end{tabular}
+\vspace{5mm}
+\begin{tarjeta}{Una H100 tiene 80 GB}
+Los pesos de 405 B en bf16 no caben en 10 GPUs. Y eso es solo para leerlos.
+\end{tarjeta}
+\fuente{NVIDIA, hoja de especificaciones de la H100. Tamaños de Llama 3 según Grattafiori et al., 2024}
+\end{frame}
+
+\begin{frame}{Entrenar cuesta 16 bytes por parámetro}
+\begin{columns}[T]
+\column{0.55\textwidth}
+\begin{tikzpicture}[x=0.55cm]
+  \foreach \a/\b/\c/\t in {0/2/ldrnavy/pesos fp16,2/4/ldrnavydark/gradientes fp16,4/8/ldrorange/copia fp32,8/12/ldrgreen/momento,12/16/ldrpurple/varianza}{
+    \fill[\c] (\a,0) rectangle (\b,0.9);
+    \node[font=\tiny,white] at ({(\a+\b)/2},0.45) {\pgfmathparse{int(\b-\a)}\pgfmathresult};
+    \node[font=\tiny,rotate=45,anchor=west] at ({(\a+\b)/2},1.0) {\t};}
+  \draw[-{Stealth},ldrgrey] (0,-0.4)--(16,-0.4) node[midway,below,font=\scriptsize] {16 bytes por parámetro};
+\end{tikzpicture}
+\column{0.42\textwidth}
+\begin{tarjeta}{Adam en precisión mixta}
+Dos copias de pesos, gradientes y dos momentos. Sin contar activaciones.
+\end{tarjeta}
+\begin{tarjeta}{Ejemplo}
+8 B de parámetros piden 128 GB. No caben en una GPU de 80 GB.
+\end{tarjeta}
+\end{columns}
+\fuente{Rajbhandari, Rasley, Ruwase y He, 2020. ZeRO. Memory optimizations toward training trillion parameter models. Sección 3.1}
+\end{frame}
+
+\begin{frame}[fragile]{La calculadora en diez líneas}
+\begin{columns}[T]
+\column{0.55\textwidth}
+\begin{codigo}
+def flops_por_token(n):
+    return 2 * n, 6 * n        # inferencia, entrenamiento
+
+def bytes_pesos(n, bits):
+    return n * bits / 8
+
+def bytes_entrenamiento(n):
+    return n * 16              # Adam, precisión mixta
+
+def kv_por_token(capas, kv_heads, d_cabeza, b=2):
+    return 2 * capas * kv_heads * d_cabeza * b
+\end{codigo}
+\column{0.42\textwidth}
+\begin{tarjeta}{Salida para Llama 3 8B}
+16 GFLOP por token.\\ 15 GiB en bf16.\\ 120 GiB para entrenar.\\ 128 KiB de KV cache por token.
+\end{tarjeta}
+\end{columns}
+\fuente{codigo/05\_memoria.py. Configuración de Llama 3 8B según Grattafiori et al., 2024 y la ficha de la galería de Raschka}
+\end{frame}
+
+% =====================================================================
+\seccion{La GPU}{%
+\begin{tikzpicture}[scale=0.7]
+  \draw[white,thick] (0,0) rectangle (4,3);
+  \foreach \i in {0.5,1,...,3.5}\foreach \j in {0.5,1,...,2.5}\fill[white,opacity=0.6] (\i,\j) circle (2pt);
+\end{tikzpicture}}
+
+\begin{frame}{La jerarquía de memoria}
+\begin{columns}[T]
+\column{0.55\textwidth}
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \fill[ldrnavy] (-0.8,2.4) rectangle (0.8,3.2); \node[white,font=\scriptsize] at (0,2.8) {SRAM};
+  \fill[ldrsky2,draw=ldrline] (-1.8,1.2) rectangle (1.8,2.2); \node[font=\scriptsize] at (0,1.7) {HBM};
+  \fill[ldrsky,draw=ldrline] (-2.8,0) rectangle (2.8,1.0); \node[font=\scriptsize] at (0,0.5) {DRAM de la CPU};
+  \node[right,font=\scriptsize,align=left] at (3.0,2.8) {20 MB, 19 TB/s};
+  \node[right,font=\scriptsize,align=left] at (3.0,1.7) {40 GB, 1,5 TB/s};
+  \node[right,font=\scriptsize,align=left] at (3.0,0.5) {más de 1 TB, 12,8 GB/s};
+  \draw[ldrline,dotted] (0.8,2.8)--(3.0,2.8); \draw[ldrline,dotted] (1.8,1.7)--(3.0,1.7);
+\end{tikzpicture}
+\column{0.42\textwidth}
+\begin{tarjeta}{Lo rápido es pequeño}
+La SRAM es 13 veces más rápida que la HBM y 2000 veces más pequeña.
+\end{tarjeta}
+\begin{tarjeta}{Lo que importa}
+Un kernel rápido mueve los datos lo menos posible entre niveles.
+\end{tarjeta}
+\end{columns}
+\fuente{Dao, Fu, Ermon, Rudra y Ré, 2022. FlashAttention. Figura 1, cifras de una A100 de 40 GB}
+\end{frame}
+
+\begin{frame}{El cómputo crece más rápido que la memoria}
+\begin{columns}[T]
+\column{0.55\textwidth}
+\begin{tikzpicture}
+\begin{axis}[width=8cm,height=5.2cm,ymode=log,xlabel={\scriptsize años},ylabel={\scriptsize crecimiento relativo},domain=0:10,samples=11,x tick label style={font=\scriptsize},y tick label style={font=\scriptsize},legend style={draw=none,font=\scriptsize,at={(0.02,0.98)},anchor=north west}]
+\addplot[ldrnavy,thick] {3.0^(x/2)}; \addlegendentry{FLOPS pico, 3,0$\times$ cada 2 años}
+\addplot[ldrorange,thick] {1.6^(x/2)}; \addlegendentry{ancho de banda DRAM, 1,6$\times$}
+\addplot[ldrgrey,thick,dashed] {1.4^(x/2)}; \addlegendentry{interconexión, 1,4$\times$}
+\end{axis}
+\end{tikzpicture}
+\column{0.42\textwidth}
+\begin{tarjeta}{El muro de memoria}
+En 20 años el cómputo se multiplicó por 60 000 y el ancho de banda por 100.
+\end{tarjeta}
+\begin{tarjeta}{Consecuencia}
+Cada generación de GPU espera más tiempo a que lleguen los datos.
+\end{tarjeta}
+\end{columns}
+\fuente{Gholami, Yao, Kim, Hooper, Mahoney y Keutzer, 2024. AI and memory wall. IEEE Micro. Citado en CS336, Lecture 5}
+\end{frame}
+
+\begin{frame}{El modelo roofline}
+\begin{columns}[T]
+\column{0.58\textwidth}
+\begin{tikzpicture}
+\begin{axis}[width=8.6cm,height=5.4cm,xmode=log,ymode=log,xlabel={\scriptsize intensidad aritmética (FLOP por byte)},ylabel={\scriptsize TFLOPS alcanzables},xmin=0.5,xmax=5000,ymin=1,ymax=3000,x tick label style={font=\scriptsize},y tick label style={font=\scriptsize}]
+\addplot[ldrnavy,very thick,domain=0.5:295] {3.35*x};
+\addplot[ldrnavy,very thick,domain=295:5000] {989};
+\draw[dashed,ldrgrey] (axis cs:295,1)--(axis cs:295,989);
+\node[font=\scriptsize,anchor=south west] at (axis cs:300,2) {punto de cruce, 295};
+\fill[ldrorange] (axis cs:1,3.35) circle (2.5pt); \node[font=\scriptsize,anchor=west,ldrorange] at (axis cs:1.3,3.35) {decode con batch 1};
+\fill[ldrgreen] (axis cs:1000,989) circle (2.5pt); \node[font=\scriptsize,anchor=north east,ldrgreen] at (axis cs:1000,900) {matmul grande};
+\end{axis}
+\end{tikzpicture}
+\column{0.4\textwidth}
+\[ \text{TFLOPS}\leq\min\!\left(\text{pico},\ \text{BW}\cdot\frac{\text{FLOP}}{\text{byte}}\right) \]
+\begin{tarjeta}{H100 SXM}
+989 TFLOPS en bf16 denso. 3,35 TB/s de HBM3. Cruce en 295 FLOP por byte.
+\end{tarjeta}
+\end{columns}
+\fuente{Williams, Waterman y Patterson, 2009. Roofline. CACM. Cifras de la hoja de especificaciones de la NVIDIA H100. Esquema según CME 295, Lecture 5}
+\end{frame}
+
+\begin{frame}{Generar un token es leer todos los pesos}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\[ \text{tokens/s}\ \lesssim\ \frac{\text{ancho de banda}}{\text{bytes de pesos}} \]
+\begin{tikzpicture}
+\begin{axis}[width=7.2cm,height=4.6cm,xbar,bar width=6mm,xmin=0,xmax=260,xlabel={\scriptsize tokens por segundo, techo en una H100},symbolic y coords={{Gemma 3 27B},{GPT-OSS 20B},{Qwen3 8B},{Llama 3 8B}},ytick=data,y tick label style={font=\scriptsize},x tick label style={font=\scriptsize},nodes near coords,every node near coord/.append style={font=\scriptsize}]
+\addplot[fill=ldrnavy,draw=none] coordinates {(62,{Gemma 3 27B}) (80,{GPT-OSS 20B}) (204,{Qwen3 8B}) (209,{Llama 3 8B})};
+\end{axis}
+\end{tikzpicture}
+\column{0.46\textwidth}
+\begin{tarjeta}{Con batch 1}
+2 FLOP por cada 2 bytes leídos. Intensidad de 1. La GPU usa menos del 1\,\% de su cómputo.
+\end{tarjeta}
+\begin{tarjeta}{Dos salidas}
+Menos bytes por peso, que es cuantizar. O más tokens por lectura, que es batching.
+\end{tarjeta}
+\end{columns}
+\fuente{Fórmula según LLM Math, sección 13.4. Pesos en bf16, 3,35 TB/s. Salida de codigo/05\_memoria.py}
+\end{frame}
+
+\begin{frame}{Cuatro trucos para no esperar a la memoria}
+\centering
+\begin{tikzpicture}[every node/.style={align=center,font=\small},caja/.style={draw=ldrline,fill=white,minimum width=3cm,minimum height=1.1cm,font=\small\bfseries},pie/.style={font=\scriptsize,text=ldrgrey}]
+  \node[caja] (a0) at (0,0) {Menos\\precisión};
+  \node[caja] (a1) at (3.3,0) {Fusión de\\operadores};
+  \node[caja] (a2) at (6.6,0) {Recomputar};
+  \node[caja] (a3) at (9.9,0) {Tiling};
+  \node[pie,below=2mm of a0] {menos bytes\\por operación};
+  \node[pie,below=2mm of a1] {un solo viaje\\a la HBM};
+  \node[pie,below=2mm of a2] {no guardar\\activaciones};
+  \node[pie,below=2mm of a3] {trabajar por\\bloques en SRAM};
+\end{tikzpicture}
+\vspace{8mm}
+\begin{nota}[Ejemplo de fusión]
+$\sin^2 x+\cos^2 x$ sin fusionar lanza cinco kernels y hace cinco viajes a memoria. Fusionado es uno.
+\end{nota}
+\fuente{CS336, Lecture 5, GPUs. He, 2022. Making deep learning go brrrr from first principles}
+\end{frame}
+
+% =====================================================================
+\seccion{La atención y su cache}{%
+\begin{tikzpicture}[scale=0.55]
+  \draw[white] (0,0) grid (5,5);
+  \foreach \i in {0,...,4}\foreach \j in {0,...,\i}\fill[white,opacity=0.5] (\j,4-\i) rectangle ++(1,1);
+\end{tikzpicture}}
+
+\begin{frame}{La atención ingenua materializa $n\times n$}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{tikzpicture}[scale=0.8]
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=8mm,minimum height=22mm] (q) at (0,0) {$Q$};
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=22mm,minimum height=8mm] (k) at (2.4,1.6) {$K^{\top}$};
+  \node[draw=ldrorange,fill=white,minimum width=22mm,minimum height=22mm] (s) at (2.4,0) {$S=QK^{\top}$};
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=8mm,minimum height=22mm] (v) at (4.6,0) {$V$};
+  \node[font=\scriptsize\color{ldrorange}] at (2.4,-1.6) {$n\times n$ en HBM, ida y vuelta};
+\end{tikzpicture}
+\column{0.46\textwidth}
+\begin{tarjeta}{Con 131 072 tokens}
+La matriz de puntuaciones de una sola cabeza en bf16 pesa 32 GiB.
+\end{tarjeta}
+\begin{tarjeta}{El coste real}
+No son los FLOPs. Es escribir $S$, leerla para el softmax, escribir $P$ y leerla otra vez.
+\end{tarjeta}
+\end{columns}
+\fuente{Dao et al., 2022. FlashAttention, Sección 2.2. Cifra de 32 GiB de codigo/05\_online\_softmax.py}
+\end{frame}
+
+\begin{frame}{FlashAttention. Bloques y softmax en línea}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{tikzpicture}[scale=0.75]
+  \draw[ldrline] (0,0) grid[step=0.75] (3,3);
+  \fill[ldrnavy,opacity=0.85] (0,2.25) rectangle (0.75,3);
+  \fill[ldrorange,opacity=0.6] (0.75,2.25) rectangle (1.5,3);
+  \draw[-{Stealth},ldrorange,thick] (0.4,3.3) -- (2.6,3.3) node[right,font=\scriptsize] {bloques de $K,V$};
+  \node[left,font=\scriptsize] at (0,2.6) {bloque de $Q$};
+  \node[font=\scriptsize\color{ldrgrey},align=left] at (1.5,-0.7) {cada bloque cabe en SRAM\\se corrige el máximo al avanzar};
+\end{tikzpicture}
+\column{0.47\textwidth}
+\begin{tarjeta}{Resultados del paper}
+BERT-large 15\,\% más rápido que el récord de MLPerf 1.1. GPT-2 tres veces más rápido. Mismo resultado exacto.
+\end{tarjeta}
+\begin{tarjeta}{FlashAttention-2}
+Dos veces más rápido que la primera versión. Entre 50 y 73\,\% del pico teórico de una A100.
+\end{tarjeta}
+\end{columns}
+\fuente{Dao et al., 2022. FlashAttention. NeurIPS. Dao, 2023. FlashAttention-2. Milakov y Gimelshein, 2018. Online normalizer calculation for softmax}
+\end{frame}
+
+\begin{frame}[fragile]{El softmax en línea}
+\begin{columns}[T]
+\column{0.55\textwidth}
+\begin{codigo}
+m, l, acc = -np.inf, 0.0, np.zeros(d)
+for i in range(0, n, bloque):
+    s = K[i:i+bloque] @ q / np.sqrt(d)
+    m_nuevo = max(m, s.max())
+    factor = np.exp(m - m_nuevo)   # corrige lo acumulado
+    p = np.exp(s - m_nuevo)
+    l = l * factor + p.sum()
+    acc = acc * factor + p @ V[i:i+bloque]
+    m = m_nuevo
+salida = acc / l
+\end{codigo}
+\column{0.42\textwidth}
+\begin{tarjeta}{Lo que se guarda}
+Un máximo, una suma y un acumulador. Nunca las $n$ puntuaciones.
+\end{tarjeta}
+\begin{tarjeta}{Comprobación}
+Diferencia con el softmax exacto del orden de $10^{-16}$.
+\end{tarjeta}
+\end{columns}
+\fuente{codigo/05\_online\_softmax.py. Algoritmo 1 de Dao et al., 2022}
+\end{frame}
+
+\begin{frame}{La KV cache}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\[ \text{bytes por token}=2\cdot L\cdot n_{kv}\cdot d_{\text{cabeza}}\cdot\text{bytes} \]
+\begin{tikzpicture}[scale=0.8,every node/.style={font=\scriptsize}]
+  \foreach \i in {0,...,5}{\node[draw=ldrnavy,fill=ldrsky,minimum size=6mm,inner sep=0] (t\i) at (\i*0.8,0) {};}
+  \node[draw=ldrorange,very thick,fill=white,minimum size=6mm,inner sep=0] (n) at (4.8,0) {};
+  \foreach \i in {0,...,5}\draw[-{Stealth},ldrorange,thin] (t\i.north) to[bend left=35] (n.north);
+  \node[below=1mm of t2] {claves y valores ya calculados};
+  \node[below=1mm of n] {nuevo};
+\end{tikzpicture}
+\column{0.46\textwidth}
+\begin{tarjeta}{Llama 3 8B}
+32 capas, 8 cabezas KV de 128, bf16. 128 KiB por token. 1 GiB a 8192 tokens.
+\end{tarjeta}
+\begin{tarjeta}{Sin GQA}
+Con 32 cabezas KV serían 512 KiB por token. GQA divide la cache por $h/n_{kv}$.
+\end{tarjeta}
+\end{columns}
+\fuente{Shazeer, 2019. Fast Transformer decoding. Ainslie et al., 2023. GQA. Ficha de Llama 3 8B en la galería de Raschka. CME 295, Lecture 5}
+\end{frame}
+
+\begin{frame}{Cuánto pesa cada modelo por token}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=12cm,height=5.6cm,xbar,bar width=5mm,xmin=0,xmax=560,xlabel={\scriptsize KiB de KV cache por token, bf16},symbolic y coords={{Kimi Linear 48B-A3B},{Gemma 3 270M},{GPT-OSS 20B},{DeepSeek V3},{Qwen3 30B-A3B},{Llama 3 8B},{Qwen3 8B},{Mistral Small 3.1 24B},{Gemma 3 27B},{OLMo 3 7B}},ytick=data,y tick label style={font=\scriptsize},x tick label style={font=\scriptsize},nodes near coords,every node near coord/.append style={font=\scriptsize},enlarge y limits=0.07]
+\addplot[fill=ldrnavy,draw=none] coordinates {(7.9,{Kimi Linear 48B-A3B}) (18,{Gemma 3 270M}) (48,{GPT-OSS 20B}) (68.6,{DeepSeek V3}) (96,{Qwen3 30B-A3B}) (128,{Llama 3 8B}) (144,{Qwen3 8B}) (160,{Mistral Small 3.1 24B}) (496,{Gemma 3 27B}) (512,{OLMo 3 7B})};
+\end{axis}
+\end{tikzpicture}
+\fuente{Columna KV cache de la LLM Architecture Gallery de Sebastian Raschka. Las capas con ventana deslizante reducen el total real, ver la lámina siguiente}
+\end{frame}
+
+\begin{frame}{Tres formas de encoger la cache}
+\begin{columns}[T]
+\column{0.32\textwidth}
+\begin{tarjeta}{GQA}
+Varias cabezas de consulta comparten una de clave y valor. Llama 3, Qwen3, Mistral.
+\end{tarjeta}
+\column{0.32\textwidth}
+\begin{tarjeta}{MLA}
+Se guarda un vector latente de 512 más 64 de posición por capa. DeepSeek V3, 68,6 KiB por token con 61 capas.
+\end{tarjeta}
+\column{0.32\textwidth}
+\begin{tarjeta}{Ventana deslizante}
+Cinco capas locales de 1024 tokens por cada global. Gemma 3 baja la sobrecarga de KV de 60 a menos de 15\,\%.
+\end{tarjeta}
+\end{columns}
+\vspace{4mm}
+\centering
+\begin{tikzpicture}[scale=0.55]
+  \foreach \i in {0,...,11}{\fill[ldrline] (\i,0) rectangle ++(0.9,0.9);}
+  \foreach \i in {8,...,11}{\fill[ldrnavy] (\i,0) rectangle ++(0.9,0.9);}
+  \fill[ldrorange] (11,0) rectangle ++(0.9,0.9);
+  \node[font=\scriptsize] at (9.95,-0.6) {ventana};
+  \node[font=\scriptsize\color{ldrgrey}] at (3.5,-0.6) {fuera de la ventana, no se guarda};
+\end{tikzpicture}
+\modelos{Llama 3 8B y Qwen3 8B con GQA. DeepSeek V3 y Kimi K2 con MLA. Gemma 3 27B y GPT-OSS con ventana. Kimi Linear con atención lineal en 3 de cada 4 capas}
+\fuente{DeepSeek-AI, 2024. DeepSeek-V3 technical report. Gemma Team, 2025. Gemma 3 technical report. Beltagy et al., 2020. Longformer. Fichas de la galería de Raschka}
+\end{frame}
+
+\begin{frame}{La cache se fragmenta. PagedAttention}
+\begin{columns}[T]
+\column{0.52\textwidth}
+\begin{tikzpicture}[scale=0.6]
+  \node[left,font=\scriptsize] at (0,2.5) {reserva fija};
+  \foreach \i in {0,...,3}{\fill[ldrnavy] (\i,2) rectangle ++(0.9,0.9);}
+  \foreach \i in {4,...,9}{\fill[ldrsky2] (\i,2) rectangle ++(0.9,0.9);}
+  \node[font=\scriptsize\color{ldrgrey}] at (7,1.5) {reservado y sin usar};
+  \node[left,font=\scriptsize] at (0,0.5) {bloques paginados};
+  \foreach \i/\c in {0/ldrnavy,1/ldrorange,2/ldrnavy,3/ldrgreen,4/ldrorange,5/ldrnavy,6/ldrgreen,7/ldrsky2,8/ldrsky2,9/ldrsky2}{\fill[\c] (\i,0) rectangle ++(0.9,0.9);}
+\end{tikzpicture}
+\column{0.45\textwidth}
+\begin{tarjeta}{Lo que midieron}
+En los sistemas anteriores solo entre 20 y 38\,\% de la memoria de KV guardaba tokens reales.
+\end{tarjeta}
+\begin{tarjeta}{Lo que ganaron}
+Bloques de tamaño fijo con tabla de páginas, como la memoria virtual. vLLM multiplica el rendimiento por 2 a 4.
+\end{tarjeta}
+\end{columns}
+\fuente{Kwon et al., 2023. Efficient memory management for LLM serving with PagedAttention. SOSP. Figura 2 y Sección 6. CME 295, Lecture 5}
+\end{frame}
+
+\begin{frame}{Prefill y decode son dos problemas distintos}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{tikzpicture}[scale=0.8,every node/.style={font=\scriptsize}]
+  \fill[ldrnavy] (0,0) rectangle (3.4,0.8); \node[white] at (1.7,0.4) {prefill};
+  \foreach \i in {0,...,6}{\fill[ldrorange] (3.6+\i*0.5,0) rectangle ++(0.4,0.8);}
+  \node[align=center] at (1.7,-0.55) {todo el prompt\\una matmul grande};
+  \node[align=center] at (5.3,-0.55) {decode\\un token por pasada};
+\end{tikzpicture}
+\vspace{3mm}
+\begin{tarjeta}{Prefill}
+Limitado por cómputo. Muchos tokens a la vez, intensidad alta.
+\end{tarjeta}
+\column{0.46\textwidth}
+\begin{tarjeta}{Decode}
+Limitado por memoria. Un token por lectura completa de pesos y cache.
+\end{tarjeta}
+\begin{tarjeta}{Batching continuo}
+Se añaden y quitan secuencias en cada iteración en vez de esperar a que acabe el lote.
+\end{tarjeta}
+\end{columns}
+\fuente{Yu et al., 2022. Orca. A distributed serving system for Transformer-based generative models. OSDI. CS336, Lecture 10}
+\end{frame}
+
+% =====================================================================
+\seccion{Más tokens por pasada}{%
+\begin{tikzpicture}[scale=0.7]
+  \foreach \i in {0,...,4}{\draw[white,thick] (\i*0.9,0) rectangle ++(0.7,0.7);}
+  \foreach \i in {0,1,2}{\fill[white,opacity=0.7] (\i*0.9,0) rectangle ++(0.7,0.7);}
+\end{tikzpicture}}
+
+\begin{frame}{Decodificación especulativa}
+\begin{columns}[T]
+\column{0.52\textwidth}
+\begin{tikzpicture}[scale=0.8,every node/.style={font=\scriptsize}]
+  \node[left] at (0,1.5) {borrador $q$};
+  \foreach \i in {0,...,4}{\node[draw=ldrnavy,fill=ldrsky,minimum size=6mm,inner sep=0] at (\i*0.8,1.5) {};}
+  \node[left] at (0,0) {objetivo $p$};
+  \foreach \i/\c in {0/ldrgreen,1/ldrgreen,2/ldrgreen,3/ldrred}{\node[draw=\c,fill=\c!20,minimum size=6mm,inner sep=0] at (\i*0.8,0) {};}
+  \node[draw=ldrorange,fill=ldrorange!20,minimum size=6mm,inner sep=0] at (3.2,0) {};
+  \node[right,align=left] at (3.7,0) {3 aceptados\\1 rechazado\\1 remuestreado};
+  \draw[-{Stealth},ldrgrey] (1.6,1.1)--(1.6,0.4) node[midway,right] {una sola pasada};
+\end{tikzpicture}
+{\small
+\[ \text{aceptar }x\sim q\ \text{con probabilidad}\ \min\!\left(1,\frac{p(x)}{q(x)}\right) \]
+\vspace{-3mm}
+\[ \text{si se rechaza, muestrear de }\ \frac{\max(0,\,p-q)}{\sum\max(0,\,p-q)} \]}
+\column{0.45\textwidth}
+\begin{tarjeta}{Garantía}
+La salida sigue exactamente $p$. La velocidad no cuesta calidad.
+\end{tarjeta}
+\begin{tarjeta}{Resultados}
+2 a 3 veces más rápido en T5-XXL. 2 a 2,5 veces en Chinchilla 70B.
+\end{tarjeta}
+\end{columns}
+\fuente{Leviathan, Kalman y Matias, 2023. Fast inference from Transformers via speculative decoding. ICML. Chen et al., 2023. Accelerating LLM decoding with speculative sampling}
+\end{frame}
+
+\begin{frame}[fragile]{Comprobarlo con tres tokens}
+\begin{columns}[T]
+\column{0.55\textwidth}
+\begin{codigo}
+def aceptar(x, p, q):
+    if rng.random() < min(1.0, p[x] / q[x]):
+        return x, True
+    residuo = np.maximum(0.0, p - q)
+    return rng.choice(len(p), p=residuo/residuo.sum()), False
+
+def tokens_esperados(alpha, gamma):
+    return (1 - alpha**(gamma + 1)) / (1 - alpha)
+\end{codigo}
+\column{0.42\textwidth}
+\begin{tarjeta}{Salida}
+Objetivo $p=(0{,}6\ 0{,}3\ 0{,}1)$.\\ Borrador $q=(0{,}2\ 0{,}3\ 0{,}5)$.\\ Tras 100 000 muestras la salida es $(0{,}6\ 0{,}3\ 0{,}1)$.
+\end{tarjeta}
+\begin{tarjeta}{Tokens por llamada}
+Con $\gamma=4$ borradores y $\alpha=0{,}8$ de aceptación, 3,36 tokens por pasada del modelo grande.
+\end{tarjeta}
+\end{columns}
+\fuente{codigo/05\_especulativa.py. Fórmula de Leviathan et al., 2023, ecuación 1. LLM Math, sección 20}
+\end{frame}
+
+\begin{frame}{El modelo se hace su propio borrador}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{tikzpicture}[node distance=5mm,every node/.style={font=\small}]
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=30mm,minimum height=8mm] (m) {modelo principal};
+  \node[draw=ldrorange,fill=white,minimum width=30mm,minimum height=8mm,right=of m] (mtp) {módulo MTP};
+  \draw[-{Stealth},ldrnavy] (m)--(mtp);
+  \node[below=2mm of m,font=\scriptsize] {token $t+1$};
+  \node[below=2mm of mtp,font=\scriptsize] {token $t+2$};
+\end{tikzpicture}
+\begin{tarjeta}{Predicción multi-token}
+Un módulo ligero predice el siguiente token después del siguiente. En inferencia sirve de borrador.
+\end{tarjeta}
+\column{0.46\textwidth}
+\begin{tarjeta}{DeepSeek V3}
+El segundo token se acepta entre 85 y 90\,\% de las veces. 1,8 veces más tokens por segundo.
+\end{tarjeta}
+\modelos{DeepSeek V3, DeepSeek R1, GLM-4.5, MiniMax M2 y Qwen3 Next entrenan con MTP}
+\end{columns}
+\fuente{DeepSeek-AI, 2024. DeepSeek-V3 technical report, Secciones 2.2 y 5.4.3. Gloeckle et al., 2024. Better and faster LLMs via multi-token prediction. Etiqueta MTP de la galería de Raschka}
+\end{frame}
+
+% =====================================================================
+\seccion{Menos bits}{%
+\begin{tikzpicture}[scale=0.7]
+  \foreach \i/\w in {0/4,1/2,2/1,3/0.5}{\fill[white,opacity=0.8] (0,-\i*0.9) rectangle (\w,-\i*0.9+0.7);}
+\end{tikzpicture}}
+
+\begin{frame}{Cuantizar es cambiar la escala}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\[ s=\frac{\max_i|x_i|}{2^{b-1}-1}\qquad q_i=\operatorname{round}\!\left(\frac{x_i}{s}\right)\qquad \hat x_i=s\,q_i \]
+\begin{tikzpicture}[scale=0.85]
+  \draw[ldrline,-{Stealth}] (-3,0)--(3,0);
+  \foreach \x in {-2.8,-2.1,...,2.8}\draw[ldrnavy] (\x,-0.1)--(\x,0.1);
+  \fill[ldrorange] (1.3,0) circle (2.5pt); \node[above,font=\scriptsize] at (1.3,0.1) {$x_i$};
+  \fill[ldrnavy] (1.4,0) circle (2pt); \node[below,font=\scriptsize] at (1.4,-0.15) {$\hat x_i$};
+  \node[font=\scriptsize\color{ldrgrey}] at (0,-0.7) {$2^{b}$ niveles entre $-\max|x|$ y $\max|x|$};
+\end{tikzpicture}
+\column{0.46\textwidth}
+\begin{tarjeta}{int8 casi gratis}
+Error relativo de 0,9\,\% en una fila gaussiana.
+\end{tarjeta}
+\begin{alerta}[Los atípicos]
+Un solo peso 25 veces mayor estira la escala. En int4 el error pasa de 16 a 83\,\%.
+\end{alerta}
+\end{columns}
+\fuente{Jacob et al., 2018. Quantization and training of neural networks for efficient integer-arithmetic-only inference. CVPR. Cifras de codigo/05\_cuantizacion.py}
+\end{frame}
+
+\begin{frame}{Los atípicos aparecen con la escala}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{tikzpicture}
+\begin{axis}[width=7.4cm,height=4.8cm,ybar,bar width=9mm,ymin=0,ymax=1,ylabel={\scriptsize error relativo int4},symbolic x coords={{una escala},{bloques de 64}},xtick=data,x tick label style={font=\scriptsize},y tick label style={font=\scriptsize},nodes near coords,every node near coord/.append style={font=\scriptsize},legend style={draw=none,font=\scriptsize}]
+\addplot[fill=ldrnavy,draw=none] coordinates {({una escala},0.16) ({bloques de 64},0.11)}; \addlegendentry{gaussiana}
+\addplot[fill=ldrorange,draw=none] coordinates {({una escala},0.83) ({bloques de 64},0.15)}; \addlegendentry{con un atípico}
+\end{axis}
+\end{tikzpicture}
+\column{0.46\textwidth}
+\begin{tarjeta}{LLM.int8()}
+A partir de 6,7 B de parámetros emergen dimensiones con valores enormes. Se guardan aparte en fp16 y el resto va en int8 sin perder nada hasta 175 B.
+\end{tarjeta}
+\begin{tarjeta}{Bloques}
+Una escala por cada 64 pesos limita el daño. QLoRA lo hace así.
+\end{tarjeta}
+\end{columns}
+\fuente{Dettmers, Lewis, Belkada y Zettlemoyer, 2022. LLM.int8(). NeurIPS. Dettmers et al., 2023. QLoRA. Cifras de codigo/05\_cuantizacion.py}
+\end{frame}
+
+\begin{frame}{Cuatro y menos bits}
+\centering
+{\small
+\begin{tabular}{@{}lp{5.2cm}p{4.6cm}@{}}
+\toprule
+\textbf{Método} & \textbf{Idea} & \textbf{Dato del paper}\\
+\midrule
+GPTQ, 2023 & corrige el error peso a peso con la Hessiana & 175 B a 3 o 4 bits en unas 4 horas de GPU\\
+AWQ, 2024 & protege el 1\,\% de pesos que más activa & sin reentrenar ni backprop\\
+GGUF, llama.cpp & bloques con escala, varios anchos & corre en CPU y en portátiles\\
+MXFP4 & 4 bits en punto flotante con escala por 32 & GPT-OSS 120B en una GPU de 80 GB\\
+\bottomrule
+\end{tabular}}
+\vspace{3mm}
+\modelos{GPT-OSS 20B cabe en 16 GB y GPT-OSS 120B en 80 GB gracias a MXFP4 en los expertos. Qwen3 0.6B y Gemma 3 270M corren en cualquier portátil en GGUF}
+\fuente{Frantar, Ashkboos, Hoefler y Alistarh, 2023. GPTQ. ICLR. Lin et al., 2024. AWQ. MLSys. OpenAI, 2025. gpt-oss model card. Fichas de la galería de Raschka}
+\end{frame}
+
+\begin{frame}{También se entrena en pocos bits}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{tikzpicture}[scale=0.8,every node/.style={font=\scriptsize}]
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=26mm,minimum height=8mm] (a) at (0,0) {matmul en fp8};
+  \node[draw=ldrnavy,fill=white,minimum width=26mm,minimum height=8mm] (b) at (0,-1.3) {acumula en fp32};
+  \node[draw=ldrnavy,fill=white,minimum width=26mm,minimum height=8mm] (c) at (0,-2.6) {pesos maestros fp32};
+  \draw[-{Stealth},ldrnavy] (a)--(b); \draw[-{Stealth},ldrnavy] (b)--(c);
+  \node[right=3mm of a,align=left] {escala fina por bloques\\de 128};
+\end{tikzpicture}
+\column{0.46\textwidth}
+\begin{tarjeta}{DeepSeek V3}
+Primer modelo abierto de esa escala entrenado en fp8. 671 B de parámetros, 14,8 T de tokens, 2,788 millones de horas de H800.
+\end{tarjeta}
+\begin{tarjeta}{Por qué funciona}
+Menos bytes por operación sube la intensidad aritmética. El error se controla con escalas por bloque.
+\end{tarjeta}
+\end{columns}
+\fuente{DeepSeek-AI, 2024. DeepSeek-V3 technical report, Sección 3.3. Micikevicius et al., 2018. Mixed precision training. ICLR}
+\end{frame}
+
+% =====================================================================
+\seccion{Muchas GPUs}{%
+\begin{tikzpicture}[scale=0.6]
+  \foreach \i in {0,1,2,3}\foreach \j in {0,1}{\draw[white,thick] (\i*1.1,\j*1.1) rectangle ++(0.9,0.9);}
+\end{tikzpicture}}
+
+\begin{frame}{Por qué no basta una}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=12cm,height=5cm,xbar,bar width=7mm,xmode=log,xmin=10,xmax=20000,xlabel={\scriptsize GB necesarios, escala log},symbolic y coords={{H100, memoria},{8B, pesos bf16},{8B, entrenar},{405B, pesos bf16},{405B, entrenar}},ytick=data,y tick label style={font=\scriptsize},x tick label style={font=\scriptsize},point meta=rawx,nodes near coords={\pgfmathprintnumber[fixed,precision=0]{\pgfplotspointmeta}},every node near coord/.append style={font=\scriptsize},enlarge y limits=0.15]
+\addplot[fill=ldrnavy,draw=none] coordinates {(80,{H100, memoria}) (16,{8B, pesos bf16}) (128,{8B, entrenar}) (810,{405B, pesos bf16}) (6480,{405B, entrenar})};
+\end{axis}
+\end{tikzpicture}
+\begin{tarjeta}{Llama 3 405B}
+Se entrenó en 16 000 H100 con paralelismo en cuatro dimensiones. Tensor, pipeline, contexto y datos.
+\end{tarjeta}
+\fuente{Grattafiori et al., 2024. The Llama 3 herd of models, Sección 3.3. Cálculo de 16 bytes por parámetro según Rajbhandari et al., 2020}
+\end{frame}
+
+\begin{frame}{Paralelismo de datos y ZeRO}
+\begin{columns}[T]
+\column{0.55\textwidth}
+\begin{tikzpicture}
+\begin{axis}[width=8cm,height=5cm,ybar stacked,bar width=9mm,ymin=0,ymax=17,ylabel={\scriptsize bytes por parámetro y GPU, 8 GPUs},symbolic x coords={DDP,ZeRO 1,ZeRO 2,ZeRO 3},xtick=data,x tick label style={font=\scriptsize},y tick label style={font=\scriptsize},legend style={draw=none,font=\scriptsize,at={(0.98,0.98)},anchor=north east}]
+\addplot[fill=ldrnavy,draw=none] coordinates {(DDP,2) (ZeRO 1,2) (ZeRO 2,2) (ZeRO 3,0.25)}; \addlegendentry{pesos}
+\addplot[fill=ldrnavydark,draw=none] coordinates {(DDP,2) (ZeRO 1,2) (ZeRO 2,0.25) (ZeRO 3,0.25)}; \addlegendentry{gradientes}
+\addplot[fill=ldrorange,draw=none] coordinates {(DDP,12) (ZeRO 1,1.5) (ZeRO 2,1.5) (ZeRO 3,1.5)}; \addlegendentry{estado del optimizador}
+\end{axis}
+\end{tikzpicture}
+\column{0.42\textwidth}
+\begin{tarjeta}{Datos}
+Cada GPU tiene una copia completa y procesa un trozo del lote. Un all-reduce de gradientes por paso.
+\end{tarjeta}
+\begin{tarjeta}{ZeRO}
+Reparte el estado del optimizador, luego los gradientes, luego los pesos. La etapa 3 es FSDP.
+\end{tarjeta}
+\end{columns}
+\fuente{Rajbhandari et al., 2020. ZeRO, Figura 1. CS336, Lecture 8, Parallelism basics}
+\end{frame}
+
+\begin{frame}{Paralelismo de tensor}
+\begin{columns}[T]
+\column{0.52\textwidth}
+\begin{tikzpicture}[scale=0.8,every node/.style={font=\scriptsize}]
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=10mm,minimum height=16mm] (x) at (0,0) {$X$};
+  \node[draw=ldrnavy,fill=ldrsky2,minimum width=9mm,minimum height=16mm] (a1) at (1.6,0.45) {$A_1$};
+  \node[draw=ldrnavy,fill=ldrsky2,minimum width=9mm,minimum height=16mm] (a2) at (2.6,-0.45) {$A_2$};
+  \node[draw=ldrnavy,fill=ldrsky2,minimum width=16mm,minimum height=7mm] (b1) at (4.6,0.6) {$B_1$};
+  \node[draw=ldrnavy,fill=ldrsky2,minimum width=16mm,minimum height=7mm] (b2) at (4.6,-0.6) {$B_2$};
+  \node[circle,draw=ldrorange,thick,inner sep=1pt] (s) at (6.5,0) {$+$};
+  \draw[-{Stealth},ldrnavy] (b1)--(s); \draw[-{Stealth},ldrnavy] (b2)--(s);
+  \node[below=1mm of s] {all-reduce};
+  \node at (2.1,-1.6) {GPU 1 arriba, GPU 2 abajo};
+\end{tikzpicture}
+\column{0.45\textwidth}
+\begin{tarjeta}{Megatron-LM}
+La primera matriz del MLP se parte por columnas y la segunda por filas. Una sola comunicación hacia adelante y otra hacia atrás por bloque.
+\end{tarjeta}
+\begin{tarjeta}{Dónde se usa}
+Dentro de un nodo, sobre NVLink. Fuera del nodo el enlace es demasiado lento.
+\end{tarjeta}
+\end{columns}
+\fuente{Shoeybi et al., 2019. Megatron-LM. Training multi-billion parameter language models using model parallelism, Figura 3. CS336, Lecture 8}
+\end{frame}
+
+\begin{frame}{Paralelismo de pipeline}
+\begin{columns}[T]
+\column{0.55\textwidth}
+\begin{tikzpicture}[scale=0.55,every node/.style={font=\scriptsize}]
+  \foreach \g in {0,1,2,3}{\node[left] at (0,3.5-\g) {GPU \g};}
+  \foreach \g in {0,1,2,3}\foreach \m in {0,1,2,3}{\fill[ldrnavy] (\g+\m,3.1-\g) rectangle ++(0.9,0.8);}
+  \foreach \g in {0,1,2,3}\foreach \m in {0,1,2,3}{\fill[ldrorange] (7+\m+3-\g,3.1-\g) rectangle ++(0.9,0.8);}
+  \node at (7,-0.6) {adelante en azul, atrás en naranja, el hueco es la burbuja};
+\end{tikzpicture}
+\[ \text{burbuja}\approx\frac{K-1}{M+K-1}\quad K\ \text{etapas},\ M\ \text{microlotes} \]
+\column{0.42\textwidth}
+\begin{tarjeta}{GPipe}
+Capas distintas en GPUs distintas. El lote se parte en microlotes para que todas trabajen a la vez.
+\end{tarjeta}
+\begin{tarjeta}{Precio}
+Con 4 etapas y 4 microlotes la burbuja es 43\,\%. Con 32 microlotes baja a 9\,\%.
+\end{tarjeta}
+\end{columns}
+\fuente{Huang et al., 2019. GPipe. NeurIPS, Figura 2. Narayanan et al., 2021. Efficient large-scale language model training on GPU clusters. CS336, Lecture 8}
+\end{frame}
+
+\begin{frame}{Expertos y kernels}
+\begin{columns}[T]
+\column{0.48\textwidth}
+\begin{tarjeta}{Paralelismo de expertos}
+En un MoE cada GPU aloja unos expertos. Los tokens viajan al experto que les toca con un all-to-all. DeepSeek V3 tiene 256 expertos enrutados por capa y activa 8.
+\end{tarjeta}
+\column{0.48\textwidth}
+\begin{tarjeta}{Triton}
+Escribir el kernel por bloques en Python. El compilador se encarga de la memoria compartida y de los hilos. Así se implementa FlashAttention-2 en CS336.
+\end{tarjeta}
+\end{columns}
+\vspace{4mm}
+\modelos{DeepSeek V3, Qwen3 30B-A3B, GPT-OSS 120B y Llama 4 Maverick son MoE. Los 3 B activos de Qwen3 30B-A3B leen una décima parte de los pesos por token}
+\fuente{Lepikhin et al., 2021. GShard. ICLR. DeepSeek-AI, 2024. DeepSeek-V3. Tillet, Kung y Cox, 2019. Triton. CS336, Lecture 6 y Assignment 2. Fichas de la galería de Raschka}
+\end{frame}
+
+% =====================================================================
+\seccion{El mensaje}{%
+\begin{tikzpicture}[scale=0.8]
+  \draw[white,thick] (0,0) -- (1.5,2.5) -- (3,0);
+  \draw[white,thick,dashed] (0.75,1.25) -- (2.25,1.25);
+\end{tikzpicture}}
+
+\begin{frame}{Cada técnica ataca el mismo cuello de botella}
+\centering
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Técnica} & \textbf{Qué deja de mover} & \textbf{Modelo donde verla}\\
+\midrule
+FlashAttention & la matriz $n\times n$ & cualquiera, en el kernel\\
+GQA, MLA, ventana & claves y valores & Llama 3, DeepSeek V3, Gemma 3\\
+PagedAttention & cache reservada y vacía & vLLM con cualquier modelo\\
+Especulativa, MTP & lecturas de pesos por token & DeepSeek V3\\
+Cuantización & bytes por peso & GPT-OSS, GGUF\\
+ZeRO, tensor, pipeline & lo que no cabe en una GPU & Llama 3 405B\\
+\bottomrule
+\end{tabular}
+\vspace{5mm}
+\mensaje{Mide bytes antes que FLOPs}
+\fuente{Síntesis propia de esta clase. Fichas de la galería de Raschka}
+\end{frame}
+
+\begin{frame}{Para correr en casa}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{tarjeta}{Código de la clase}
+\texttt{codigo/05\_memoria.py}\\
+\texttt{codigo/05\_online\_softmax.py}\\
+\texttt{codigo/05\_especulativa.py}\\
+\texttt{codigo/05\_cuantizacion.py}
+\end{tarjeta}
+\column{0.46\textwidth}
+\begin{tarjeta}{Modelos locales}
+Qwen3 0.6B y Gemma 3 270M para medir tokens por segundo contra el ancho de banda de tu máquina.\\
+GPT-OSS 20B en 16 GB con MXFP4.\\
+Qwen3 30B-A3B para sentir un MoE.
+\end{tarjeta}
+\begin{tarjeta}{Ver}
+CS336, Lecture 5 y Assignment 2. CME 295, Lecture 5.
+\end{tarjeta}
+\end{columns}
+\fuente{Tamaños según la LLM Architecture Gallery de Sebastian Raschka}
+\end{frame}
+
+\gracias
+\end{document}

@@ -1,0 +1,22 @@
+---
+// Bloque principal del feed. Título con mayúscula inicial a la izquierda y un dato o enlace a la derecha (slot "fecha").
+interface Props {
+	titulo?: string;
+	id?: string;
+	cuerpo?: string;
+}
+
+const { titulo, id, cuerpo } = Astro.props;
+---
+
+<article class="post" id={id}>
+	{titulo && (
+		<header class="post-head">
+			<h2 class="post-title">{titulo}</h2>
+			<slot name="fecha" />
+		</header>
+	)}
+	<div class:list={['post-body', cuerpo]}>
+		<slot />
+	</div>
+</article>

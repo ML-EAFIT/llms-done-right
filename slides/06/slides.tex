@@ -1,0 +1,633 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{../tema/beamerthemeldr}
+
+\title{Experimentación y evaluación}
+\subtitle{LLMs Done Right. Clase 6 de 6}
+\author{Jerónimo Hoyos Botero}
+\figuraportada{%
+\begin{tikzpicture}[scale=0.6]
+  \draw[ldrline,->] (0,0)--(6,0); \draw[ldrline,->] (0,0)--(0,4);
+  \draw[ldrnavy,thick] (0.3,0.5) -- (1.2,1.6) -- (2.1,1.1) -- (3.0,2.6) -- (3.9,2.0) -- (4.8,3.1) -- (5.6,2.8);
+  \foreach \x/\y in {0.3/0.5,1.2/1.6,2.1/1.1,3.0/2.6,3.9/2.0,4.8/3.1,5.6/2.8}{\fill[ldrnavy] (\x,\y) circle (2.2pt); \draw[ldrline] (\x,\y-0.35)--(\x,\y+0.35);}
+\end{tikzpicture}}
+
+\begin{document}
+\begin{frame}[plain]\titlepage\end{frame}
+
+\begin{frame}{De dónde sale esta clase}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\small
+\begin{itemize}
+\item \textbf{CS312} Deep Learning Alchemy, Stanford. La filosofía entera de hoy
+\item \textbf{CS336} Language Modeling from Scratch. Leyes de escala y muP
+\item \textbf{CME 295} Transformers \& LLMs. Evaluación y LLM como juez
+\item \textbf{Zero to Hero} y nanochat, Andrej Karpathy
+\item \textbf{LLM Architecture Gallery}, Sebastian Raschka. Modelos chicos para experimentar
+\end{itemize}
+\column{0.46\textwidth}
+\begin{nota}[La frase de CS312]
+Prediction is understanding. Entender un sistema es poder predecir el resultado de un experimento antes de correrlo.
+\end{nota}
+\end{columns}
+\fuente{Hashimoto y Kotha, 2026. CS312 Deep Learning Alchemy, lecture 1}
+\end{frame}
+
+\begin{frame}
+\vspace{1cm}
+\mensaje{Cinco clases de decisiones de diseño.\\[2mm] Hoy, cómo se decide cada una.}
+\vspace{6mm}
+\centering{\color{ldrgrey}Experimentos limpios, varianza conocida, extrapolación honesta y evaluación que mide lo que dice medir.}
+\end{frame}
+
+% =====================================================================
+\seccion{Una ciencia experimental}{%
+\begin{tikzpicture}[scale=0.8]
+  \node[draw=white,thick,minimum width=18mm,minimum height=8mm,text=white,font=\small] (h) at (0,1.2) {hipótesis};
+  \node[draw=white,thick,minimum width=18mm,minimum height=8mm,text=white,font=\small] (e) at (0,-1.2) {experimento};
+  \draw[-{Stealth},white,thick] (h.east) to[bend left=50] (e.east);
+  \draw[-{Stealth},white,thick] (e.west) to[bend left=50] (h.west);
+\end{tikzpicture}}
+
+\begin{frame}{Predecir antes de correr}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{tikzpicture}[node distance=6mm,every node/.style={font=\small}]
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=34mm,minimum height=8mm] (a) {escribir la predicción};
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=34mm,minimum height=8mm,below=of a] (b) {correr el experimento};
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=34mm,minimum height=8mm,below=of b] (c) {comparar y corregir el modelo mental};
+  \draw[-{Stealth},ldrnavy] (a)--(b); \draw[-{Stealth},ldrnavy] (b)--(c);
+  \draw[-{Stealth},ldrorange,thick] (c.east) -- ++(0.8,0) |- (a.east);
+\end{tikzpicture}
+\column{0.46\textwidth}
+\begin{tarjeta}{Por qué el preentrenamiento se presta}
+La pérdida de validación predice la utilidad. Lo pequeño predice lo grande. Todo empieza de cero.
+\end{tarjeta}
+\begin{alerta}[Tentación]
+Pedirle al modelo que haga el informe. Peores experimentos y menos aprendizaje.
+\end{alerta}
+\end{columns}
+\fuente{CS312, lecture 1 (tres razones) y lecture 6 (pre-registrar la hipótesis, cómo hacer las tareas)}
+\end{frame}
+
+\begin{frame}{De dónde sale el azar}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\centering
+\begin{tikzpicture}[every node/.style={font=\small,align=center}]
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=26mm,minimum height=9mm] (d) at (0,1.4) {orden y\\muestreo de datos};
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=26mm,minimum height=9mm] (i) at (0,0) {inicialización};
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=26mm,minimum height=9mm] (r) at (0,-1.4) {regularización\\estocástica};
+  \node[draw=ldrorange,thick,fill=white,minimum width=22mm,minimum height=9mm] (v) at (4.2,0) {varianza del\\resultado};
+  \foreach \s in {d,i,r}\draw[-{Stealth},ldrnavy] (\s)--(v);
+\end{tikzpicture}
+\column{0.46\textwidth}
+\begin{tarjeta}{Hallazgo}
+En CIFAR las fuentes no son aditivas. Cualquiera sola produce una varianza parecida. El entrenamiento se comporta como un sistema caótico.
+\end{tarjeta}
+\begin{tarjeta}{Y sin embargo}
+Buena parte de la variación es dificultad del problema, no inestabilidad.
+\end{tarjeta}
+\end{columns}
+\fuente{CS312, lecture 2. Bouthillier et al., 2021. Accounting for variance in machine learning benchmarks. MLSys}
+\end{frame}
+
+\begin{frame}[fragile]{La semilla también es un hiperparámetro}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{tarjeta}{Picard, 2021}
+ResNet en CIFAR-10 con la misma receta y semillas distintas. Desviación cercana a 0,5 puntos y casi 2 puntos entre la mejor y la peor.
+\end{tarjeta}
+\begin{tarjeta}{Regla práctica}
+Error estándar igual a la desviación entre semillas dividida por la raíz de su número. El intervalo del 95\,\% es 1,96 veces eso.
+\end{tarjeta}
+\column{0.47\textwidth}
+\begin{codigo}
+acc_a = [entrenar(s, residual=True)  for s in range(8)]
+acc_b = [entrenar(s, residual=False) for s in range(8)]
+d = np.array(acc_a) - np.array(acc_b)   # pareada
+ee = d.std(ddof=1) / np.sqrt(len(d))
+ic = (d.mean() - 1.96*ee, d.mean() + 1.96*ee)
+\end{codigo}
+\begin{nota}[Pareada]
+Misma semilla para las dos variantes. La diferencia tiene menos varianza que cada una por separado.
+\end{nota}
+\end{columns}
+\fuente{Picard, 2021. torch.manual\_seed(3407) is all you need. arXiv 2109.08203. CS312, lecture 2, paired significance tests}
+\end{frame}
+
+\begin{frame}{Dos barras que se solapan pueden ser distintas}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{tikzpicture}
+\begin{axis}[width=7.2cm,height=5cm,ymin=0.6,ymax=0.9,ylabel={\scriptsize exactitud},symbolic x coords={A,B},xtick=data,x tick label style={font=\scriptsize},y tick label style={font=\scriptsize},ybar,bar width=12mm,error bars/y dir=both,error bars/y explicit]
+\addplot[fill=ldrnavy,draw=none] coordinates {(A,0.78) +- (0,0.03) (B,0.76) +- (0,0.03)};
+\end{axis}
+\end{tikzpicture}
+\column{0.46\textwidth}
+\begin{tikzpicture}
+\begin{axis}[width=6.6cm,height=5cm,ylabel={\scriptsize A menos B, misma semilla},ymin=-0.01,ymax=0.05,xmin=0.5,xmax=8.5,xlabel={\scriptsize semilla},x tick label style={font=\scriptsize},y tick label style={font=\scriptsize},scaled y ticks=false,yticklabel style={/pgf/number format/fixed}]
+\addplot[only marks,mark=*,ldrorange] coordinates {(1,0.021) (2,0.018) (3,0.025) (4,0.016) (5,0.022) (6,0.019) (7,0.024) (8,0.017)};
+\addplot[ldrgrey,dashed,domain=0.5:8.5] {0};
+\end{axis}
+\end{tikzpicture}
+\end{columns}
+\begin{nota}[Lectura]
+Las barras de error se solapan. La diferencia pareada es positiva en las ocho semillas. El ruido común se cancela.
+\end{nota}
+\fuente{Esquema ilustrativo. La idea es la prueba pareada de CS312, lecture 2}
+\end{frame}
+
+% =====================================================================
+\seccion{Ablaciones}{%
+\begin{tikzpicture}[scale=0.8]
+  \foreach \i/\c in {0/white,1/white,2/ldrorange,3/white}{\draw[\c,thick] (0,\i*0.8) rectangle (2.4,\i*0.8+0.6);}
+  \draw[white,very thick] (0.4,1.9)--(2.0,2.1); \draw[white,very thick] (0.4,2.1)--(2.0,1.9);
+\end{tikzpicture}}
+
+\begin{frame}[fragile]{El bloque que se va a desarmar}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{codigo}
+class Block(nn.Module):
+    def update(self, x):
+        attn = self.attn(self.attn_norm(x))
+        mlp = self.mlp(self.mlp_norm(x + attn))
+        return attn + mlp
+    def forward(self, x):
+        return x + self.update(x)
+\end{codigo}
+\column{0.46\textwidth}
+\begin{tarjeta}{La tarea de CS312}
+Transformer de 8 capas preentrenado con 614 M de tokens. Quitar una pieza a la vez y ordenar las variantes por pérdida final antes de ver el resultado.
+\end{tarjeta}
+\begin{nota}[Qué es un experimento limpio]
+Misma receta, mismos hiperparámetros, mismos datos. Cambia una sola cosa.
+\end{nota}
+\end{columns}
+\fuente{CS312 Deep Learning Alchemy, página del curso, ejemplo de tarea y de pregunta de quiz. Código reproducido de ahí}
+\end{frame}
+
+\begin{frame}{Qué predices para cada ablación}
+\centering\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Variante} & \textbf{Qué se pierde} & \textbf{Pista en la literatura} \\
+\midrule
+sin residual & el gradiente atraviesa 8 productos & He et al., 2016 \\
+sin atención & no hay mezcla entre posiciones & Vaswani et al., 2017 \\
+sin MLP & dos tercios de los parámetros & Geva et al., 2021 \\
+sin prenorm & escala de activaciones sin control & Xiong et al., 2020 \\
+sin posición & menos de lo que parece con máscara causal & Haviv et al., 2022 \\
+\bottomrule
+\end{tabular}
+\vspace{5mm}
+\begin{alerta}[La que sorprende]
+Un modelo causal sin codificación de posición sigue aprendiendo la posición a partir de la máscara. La pérdida sube poco.
+\end{alerta}
+\fuente{Haviv, Ram, Press, Izsak y Levy, 2022. Transformer language models without positional encodings still learn positional information. EMNLP Findings}
+\end{frame}
+
+\begin{frame}{La ablación del script, ocho semillas}
+\begin{columns}[T]
+\column{0.52\textwidth}
+\begin{tikzpicture}
+\begin{axis}[width=7.6cm,height=5.4cm,ymin=0.4,ymax=1.15,ylabel={\scriptsize exactitud de validación},symbolic x coords={con residual,sin residual},xtick=data,x tick label style={font=\scriptsize},y tick label style={font=\scriptsize},ybar,bar width=14mm,error bars/y dir=both,error bars/y explicit,nodes near coords,every node near coord/.append style={font=\scriptsize,yshift=4pt},point meta=explicit symbolic]
+\addplot[fill=ldrnavy,draw=none] coordinates {(con residual,0.976) +- (0,0.014) [0,976] (sin residual,0.537) +- (0,0.052) [0,537]};
+\end{axis}
+\end{tikzpicture}
+\column{0.44\textwidth}
+\begin{tarjeta}{Montaje}
+MLP de 16 capas y 16 unidades, Adam, 600 pasos, dos anillos sintéticos. Ocho semillas por variante.
+\end{tarjeta}
+\begin{tarjeta}{Resultado}
+Diferencia pareada $+0{,}44$ con intervalo $[+0{,}39,\ +0{,}48]$. A 16 capas la red sin residual no entrena. Es el fenómeno de He et al. en miniatura.
+\end{tarjeta}
+\end{columns}
+\fuente{codigo/06\_semillas\_ablacion.py. He, Zhang, Ren y Sun, 2016. Deep residual learning. CVPR}
+\end{frame}
+
+\begin{frame}{La ablación que ya corren los modelos reales}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{tikzpicture}[scale=0.75,every node/.style={font=\scriptsize}]
+  \foreach \i in {0,...,7}{
+    \pgfmathsetmacro{\c}{ifthenelse(mod(\i+1,4)==0,"ldrorange","ldrsky")}
+    \draw[ldrnavy,fill=\c] (0,\i*0.55) rectangle (3,\i*0.55+0.45);}
+  \node[right] at (3.2,3*0.55+0.22) {capa sin RoPE};
+  \node[right] at (3.2,7*0.55+0.22) {capa sin RoPE};
+  \node[right] at (3.2,0.22) {capa con RoPE};
+\end{tikzpicture}
+\column{0.46\textwidth}
+\begin{tarjeta}{NoPE en producción}
+SmolLM3 quita RoPE en una de cada cuatro capas. Llama 4 Maverick usa NoPE en las capas de atención global. La pregunta de la ablación se volvió decisión de diseño.
+\end{tarjeta}
+\modelos{SmolLM3 3B, Llama 4 Maverick, Kimi Linear, fichas con NoPE en la galería de Raschka}
+\end{columns}
+\fuente{Kazemnejad et al., 2023. The impact of positional encoding on length generalization in Transformers. NeurIPS. Fichas de la LLM Architecture Gallery de Sebastian Raschka}
+\end{frame}
+
+% =====================================================================
+\seccion{Escalar para predecir}{%
+\begin{tikzpicture}[scale=0.8]
+  \draw[white,->] (0,0)--(4,0); \draw[white,->] (0,0)--(0,3);
+  \draw[white,thick] (0.3,2.6) -- (3.6,0.6);
+  \foreach \x/\y in {0.5/2.48,1.1/2.12,1.8/1.69,2.4/1.33}{\fill[white] (\x,\y) circle (2.5pt);}
+  \draw[ldrorange,thick] (3.3,0.78) circle (3pt);
+\end{tikzpicture}}
+
+\begin{frame}{Leyes de potencia}
+\begin{columns}[T]
+\column{0.55\textwidth}
+\begin{tikzpicture}
+\begin{axis}[width=8cm,height=5.4cm,xmode=log,ymode=log,xlabel={\scriptsize parámetros $N$},ylabel={\scriptsize pérdida de prueba},x tick label style={font=\scriptsize},y tick label style={font=\scriptsize},domain=1e6:1e11,samples=40,legend style={draw=none,font=\scriptsize}]
+\addplot[ldrnavy,thick] {(x/8.8e13)^(-0.076)}; \addlegendentry{$L(N)=(N_c/N)^{0{,}076}$}
+\end{axis}
+\end{tikzpicture}
+\column{0.42\textwidth}
+\begin{tarjeta}{Kaplan et al., 2020}
+La pérdida cae como una potencia de los parámetros, de los datos y del cómputo. Exponentes $\alpha_N\approx0{,}076$ y $\alpha_D\approx0{,}095$.
+\end{tarjeta}
+\begin{tarjeta}{Lo que compra}
+Una recta en log log. Cuatro puntos chicos permiten adivinar el quinto grande.
+\end{tarjeta}
+\end{columns}
+\fuente{Kaplan et al., 2020. Scaling laws for neural language models. arXiv 2001.08361, ecuaciones 1.1 y 1.2. CS336, lecture 9}
+\end{frame}
+
+\begin{frame}{IsoFLOP. Cuántos tokens por parámetro}
+\begin{columns}[T]
+\column{0.55\textwidth}
+\begin{tikzpicture}
+\begin{axis}[width=8cm,height=5.4cm,xmode=log,xlabel={\scriptsize parámetros},ylabel={\scriptsize pérdida},x tick label style={font=\scriptsize},y tick label style={font=\scriptsize},domain=1e8:1e11,samples=60,legend style={draw=none,font=\scriptsize,at={(0.98,0.98)},anchor=north east}]
+\addplot[ldrnavy,thick] {2.4+0.12*(ln(x/1e9))^2}; \addlegendentry{$10^{20}$ FLOPs}
+\addplot[ldrnavy!60,thick] {2.2+0.10*(ln(x/4e9))^2}; \addlegendentry{$10^{21}$ FLOPs}
+\addplot[ldrnavy!30,thick] {2.0+0.09*(ln(x/1.6e10))^2}; \addlegendentry{$10^{22}$ FLOPs}
+\addplot[ldrorange,thick,dashed] coordinates {(1e9,2.4) (4e9,2.2) (1.6e10,2.0)};
+\end{axis}
+\end{tikzpicture}
+\column{0.42\textwidth}
+\begin{tarjeta}{Hoffmann et al., 2022}
+A cómputo fijo, los mínimos forman otra ley de potencia. Parámetros y tokens crecen a la par, unos 20 tokens por parámetro.
+\end{tarjeta}
+\begin{tarjeta}{La prueba}
+Chinchilla, 70 B y 1,4 T de tokens, supera a Gopher, 280 B y 300 G, con el mismo cómputo.
+\end{tarjeta}
+\end{columns}
+\fuente{Hoffmann et al., 2022. Training compute-optimal large language models. arXiv 2203.15556, métodos 1 a 3. CS336, lecture 9 (curvas esquemáticas)}
+\end{frame}
+
+\begin{frame}[fragile]{Ajustar y extrapolar}
+\begin{columns}[T]
+\column{0.52\textwidth}
+\begin{codigo}
+# escalera de modelos chicos, 20 tokens por parámetro
+N = np.array([1e7, 2e7, 5e7, 1e8, 2e8, 5e8])
+L = perdida(N, 20 * N)
+pend, inter = np.polyfit(np.log(N), np.log(L - E), 1)
+pred = lambda N: E + np.exp(inter) * N ** pend
+# extrapolar a 1 B, 7 B y 70 B
+\end{codigo}
+\column{0.45\textwidth}
+\begin{tarjeta}{Salida del script}
+\small
+\begin{tabular}{@{}lll@{}}
+$N$ & predicha & real \\
+\midrule
+1 B & 2,579 & 2,580 \\
+7 B & 2,180 & 2,184 \\
+70 B & 1,932 & 1,937 \\
+\end{tabular}
+\end{tarjeta}
+\begin{alerta}
+Funciona porque la simulación usa la misma forma paramétrica. En la realidad el error crece con la distancia extrapolada.
+\end{alerta}
+\end{columns}
+\fuente{codigo/06\_ley\_de\_escala.py con $E$, $A$, $B$, $a$, $b$ del método 3 de Hoffmann et al., 2022}
+\end{frame}
+
+\begin{frame}{muP. Que el paso óptimo no cambie con el ancho}
+\begin{columns}[T]
+\column{0.55\textwidth}
+\begin{tikzpicture}
+\begin{axis}[width=8cm,height=5.4cm,xmode=log,xlabel={\scriptsize learning rate},ylabel={\scriptsize pérdida},x tick label style={font=\scriptsize},y tick label style={font=\scriptsize},domain=1e-4:1e-1,samples=60,legend style={draw=none,font=\scriptsize,at={(0.02,0.98)},anchor=north west},ymin=2.8,ymax=4.2]
+\addplot[ldrgrey,thick] {3.0+0.25*(log10(x)+2)^2}; \addlegendentry{ancho 256, SP}
+\addplot[ldrgrey,dashed,thick] {2.95+0.25*(log10(x)+2.7)^2}; \addlegendentry{ancho 2048, SP}
+\addplot[ldrnavy,thick] {3.0+0.25*(log10(x)+2)^2}; \addlegendentry{ancho 256, muP}
+\addplot[ldrorange,thick] {2.9+0.25*(log10(x)+2)^2}; \addlegendentry{ancho 2048, muP}
+\end{axis}
+\end{tikzpicture}
+\column{0.42\textwidth}
+\begin{tarjeta}{Yang et al., 2022}
+Con la parametrización estándar el mejor paso se mueve al ensanchar. Con muP se queda quieto. Se ajusta en chico y se transfiere.
+\end{tarjeta}
+\begin{tarjeta}{Dato}
+GPT-3 de 6,7 B ajustado con un proxy de 40 M, cerca de 7\,\% del cómputo del preentrenamiento.
+\end{tarjeta}
+\end{columns}
+\fuente{Yang et al., 2022. Tensor Programs V. Tuning large neural networks via zero-shot hyperparameter transfer. NeurIPS. Curvas esquemáticas. CS336, lecture 11}
+\end{frame}
+
+\begin{frame}{El borde de la estabilidad}
+\begin{columns}[T]
+\column{0.55\textwidth}
+\begin{tikzpicture}
+\begin{axis}[width=8cm,height=5.4cm,xlabel={\scriptsize iteraciones},ylabel={\scriptsize curvatura máxima del hessiano},x tick label style={font=\scriptsize},y tick label style={font=\scriptsize},domain=0:100,samples=120,ymin=0,ymax=60,legend style={draw=none,font=\scriptsize,at={(0.98,0.05)},anchor=south east}]
+\addplot[ldrnavy,thick] {min(50, 5 + 1.2*x) + (x>38)*3*sin(deg(x*1.3))}; \addlegendentry{sharpness}
+\addplot[ldrorange,dashed,thick] {50}; \addlegendentry{$2/\eta$}
+\end{axis}
+\end{tikzpicture}
+\column{0.42\textwidth}
+\begin{tarjeta}{Cohen et al., 2021}
+Con descenso de gradiente completo la curvatura sube hasta $2/\eta$ y oscila ahí. La teoría clásica diría que diverge. No diverge.
+\end{tarjeta}
+\begin{tarjeta}{Por qué importa}
+Los picos de pérdida de un entrenamiento grande suelen ser esto.
+\end{tarjeta}
+\end{columns}
+\fuente{Cohen, Kaur, Li, Kolter y Talwalkar, 2021. Gradient descent on neural networks typically occurs at the edge of stability. ICLR. CS312, lectures 5 y 6}
+\end{frame}
+
+% =====================================================================
+\seccion{El laboratorio en una GPU}{%
+\begin{tikzpicture}[scale=0.8]
+  \draw[white,thick] (0,0) rectangle (3.2,2);
+  \foreach \x in {0.4,0.8,...,2.8}\foreach \y in {0.4,0.8,...,1.6}\fill[white,opacity=0.6] (\x,\y) rectangle ++(0.25,0.25);
+\end{tikzpicture}}
+
+\begin{frame}{Modelos chicos para experimentar}
+\centering\small
+\begin{tabular}{@{}lrrrl@{}}
+\toprule
+\textbf{Modelo} & \textbf{Parámetros} & \textbf{Capas} & \textbf{Contexto} & \textbf{Licencia} \\
+\midrule
+Gemma 3 270M & 270 M & 18 & 32 768 & Gemma Terms \\
+Qwen3 0.6B & 0,6 B & 28 & 32 768 & Apache 2.0 \\
+Llama 3.2 1B & 1 B & 16 & 131 072 & Llama Community \\
+Ouro-Thinking 2.6B & 2,6 B & 48 $\times$ 4 pasadas & 65 536 & Apache 2.0 \\
+SmolLM3 3B & 3 B & 36 & 65 536 & Apache 2.0 \\
+Nanbeige 4.1 3B & 3 B & 32 & 262 144 & Apache 2.0 \\
+\bottomrule
+\end{tabular}
+\vspace{4mm}
+\begin{nota}[Para qué sirven]
+Afinar, medir perplejidad por dominio, comparar cuantizaciones, correr ablaciones de inferencia. Todo cabe en una GPU de escritorio.
+\end{nota}
+\fuente{Fichas de la LLM Architecture Gallery de Sebastian Raschka. Ouro corre un bloque de 48 capas cuatro veces}
+\end{frame}
+
+\begin{frame}{Speedruns. El mismo objetivo, cada vez más rápido}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{tikzpicture}[scale=0.8,every node/.style={font=\scriptsize}]
+  \draw[ldrline,->] (0,0)--(6.4,0);
+  \node[below] at (0.3,0) {2024}; \node[below] at (6,0) {hoy};
+  \draw[ldrnavy,fill=ldrnavy] (0.3,0) rectangle (0.9,3.2); \node[above] at (0.6,3.2) {45 min};
+  \draw[ldrnavy,fill=ldrnavy!60] (2.3,0) rectangle (2.9,1.5); \node[above] at (2.6,1.5) {$\approx$ 20 min};
+  \draw[ldrnavy,fill=ldrnavy!35] (4.3,0) rectangle (4.9,0.7); \node[above] at (4.6,0.7) {$<$ 10 min};
+  \draw[ldrorange,fill=ldrorange] (5.8,0) rectangle (6.2,0.3); \node[above] at (6,0.3) {minutos};
+  \node[right,align=left] at (0,-0.75) {tiempo en 8 H100 para llegar a 3,28 de pérdida en FineWeb};
+\end{tikzpicture}
+\column{0.46\textwidth}
+\begin{tarjeta}{modded-nanogpt}
+Objetivo fijo, 3,28 de pérdida con GPT-2 small. La línea base de llm.c tardaba 45 minutos. Cada récord es un cambio medido contra el mismo blanco.
+\end{tarjeta}
+\begin{tarjeta}{nanochat}
+Un LLM completo, del tokenizador al chat, por unos 100 dólares de cómputo.
+\end{tarjeta}
+\end{columns}
+\fuente{Jordan et al., 2024. modded-nanogpt, github.com/KellerJordan/modded-nanogpt. Karpathy, 2025. nanochat, github.com/karpathy/nanochat. Alturas de barras esquemáticas salvo la línea base}
+\end{frame}
+
+\begin{frame}{Qué medir en casa}
+\centering
+\begin{tikzpicture}[every node/.style={draw=ldrline,fill=white,minimum width=36mm,minimum height=22mm,align=center,font=\small}]
+  \node (a) at (0,0) {\textbf{pérdida de validación}\\por dominio\\y por longitud};
+  \node (b) at (4.2,0) {\textbf{tokens por segundo}\\preentrenamiento\\e inferencia};
+  \node (c) at (8.4,0) {\textbf{memoria pico}\\pesos, activaciones\\y KV cache};
+  \node (d) at (2.1,-2.7) {\textbf{varianza}\\tres semillas\\como mínimo};
+  \node (e) at (6.3,-2.7) {\textbf{un benchmark chico}\\con intervalo\\de confianza};
+\end{tikzpicture}
+\fuente{Guía de experimentos de CS312, LLMs 101, y de CS336, assignment 2 y 3}
+\end{frame}
+
+\begin{frame}{Apertura total como condición de reproducibilidad}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{tikzpicture}[every node/.style={font=\small}]
+  \foreach \i/\t in {0/datos,1/código,2/checkpoints,3/registros}{
+    \node[draw=ldrnavy,fill=ldrsky,minimum width=26mm,minimum height=8mm] (n\i) at (0,-\i*1.05) {\t};}
+  \node[right=3mm of n0,font=\scriptsize\color{ldrgrey}] {Dolma, con filtros publicados};
+  \node[right=3mm of n1,font=\scriptsize\color{ldrgrey}] {entrenamiento y evaluación};
+  \node[right=3mm of n2,font=\scriptsize\color{ldrgrey}] {intermedios, no solo el final};
+  \node[right=3mm of n3,font=\scriptsize\color{ldrgrey}] {para ver los picos};
+\end{tikzpicture}
+\column{0.46\textwidth}
+\begin{tarjeta}{OLMo}
+Ai2 publica la receta completa. Es el único caso de la galería donde se puede repetir el experimento y no solo descargar el resultado.
+\end{tarjeta}
+\modelos{OLMo 2 7B y OLMo 3 7B, Apache 2.0, post-norm dentro del residual, QK-Norm}
+\end{columns}
+\fuente{Groeneveld et al., 2024. OLMo. Accelerating the science of language models. ACL. OLMo Team, 2025. 2 OLMo 2 Furious. Fichas de la galería de Raschka}
+\end{frame}
+
+% =====================================================================
+\seccion{Evaluación}{%
+\begin{tikzpicture}[scale=0.8]
+  \draw[white,thick] (0,0)--(0,3); \draw[white,thick] (-0.3,0)--(0.3,0);
+  \draw[white,thick] (-1.4,2.2)--(1.4,2.2);
+  \draw[white,thick] (-1.4,2.2)--(-1.4,1.4)--(-0.8,1.4)--(-0.8,2.2);
+  \draw[white,thick] (1.4,2.2)--(1.4,1.1)--(0.8,1.1)--(0.8,2.2);
+\end{tikzpicture}}
+
+\begin{frame}{Perplejidad y benchmarks miden cosas distintas}
+\begin{columns}[T]
+\column{0.48\textwidth}
+\[ \mathrm{PPL}=\exp\!\Big(-\frac{1}{T}\sum_{t=1}^{T}\log p(x_t\mid x_{<t})\Big) \]
+\begin{tarjeta}{Perplejidad}
+Continua, barata, con poco ruido. Es la que predice la escala. Depende del tokenizador y del corpus.
+\end{tarjeta}
+\column{0.48\textwidth}
+\begin{tarjeta}{Benchmarks}
+Discretos, con pocas preguntas, con plantillas que cambian el resultado. Miden lo que se quiere usar, pero con mucho ruido.
+\end{tarjeta}
+\begin{nota}[Regla]
+Una mejora pequeña se ve primero en perplejidad. Una mejora que importa se tiene que ver en el benchmark con intervalo.
+\end{nota}
+\end{columns}
+\fuente{CS312, lecture 1 (la pérdida de validación predice utilidad). CME 295, lecture 7}
+\end{frame}
+
+\begin{frame}{Tres benchmarks y su tamaño}
+\centering\small
+\begin{tabular}{@{}llrl@{}}
+\toprule
+\textbf{Benchmark} & \textbf{Qué mide} & \textbf{Prueba} & \textbf{Paper} \\
+\midrule
+MMLU & 57 materias, opción múltiple & 14 042 & Hendrycks et al., 2021 \\
+GSM8K & aritmética de primaria, varios pasos & 1 319 & Cobbe et al., 2021 \\
+HumanEval & funciones de Python con tests & 164 & Chen et al., 2021 \\
+\bottomrule
+\end{tabular}
+\vspace{5mm}
+\[ \text{pass@}k = \mathbb{E}\Big[1-\binom{n-c}{k}\Big/\binom{n}{k}\Big] \]
+\fuente{Hendrycks et al., 2021. ICLR. Cobbe et al., 2021. arXiv 2110.14168. Chen et al., 2021. arXiv 2107.03374, estimador insesgado de pass@k}
+\end{frame}
+
+\begin{frame}{Cuánto vale un punto}
+\begin{columns}[T]
+\column{0.55\textwidth}
+\begin{tikzpicture}
+\begin{axis}[width=8cm,height=5.4cm,ylabel={\scriptsize semiancho del IC 95\,\% (puntos)},symbolic x coords={MMLU,GSM8K,HumanEval},xtick=data,x tick label style={font=\scriptsize},y tick label style={font=\scriptsize},ybar,bar width=12mm,ymin=0,ymax=9,nodes near coords,every node near coord/.append style={font=\scriptsize}]
+\addplot[fill=ldrnavy,draw=none] coordinates {(MMLU,0.8) (GSM8K,2.5) (HumanEval,7.0)};
+\end{axis}
+\end{tikzpicture}
+\column{0.42\textwidth}
+\begin{tarjeta}{Con exactitud real de 70\,\%}
+El intervalo normal es $1{,}96\sqrt{p(1-p)/n}$. En HumanEval son siete puntos para cada lado.
+\end{tarjeta}
+\begin{alerta}
+Dos modelos separados por dos puntos de HumanEval no se distinguen del ruido. Y las tablas de los papers rara vez traen el intervalo.
+\end{alerta}
+\end{columns}
+\fuente{codigo/06\_bootstrap\_benchmark.py. Bootstrap y fórmula normal coinciden}
+\end{frame}
+
+\begin{frame}[fragile]{Contaminación}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{codigo}
+def ngramas(texto, n):
+    w = re.findall(r"\w+", texto.lower())
+    return {tuple(w[i:i+n]) for i in range(len(w)-n+1)}
+
+def contaminado(pregunta, corpus_ngramas, n=8):
+    return len(ngramas(pregunta, n) & corpus_ngramas) > 0
+\end{codigo}
+\begin{nota}[Límite]
+Atrapa copias literales. Deja pasar paráfrasis y traducciones.
+\end{nota}
+\column{0.47\textwidth}
+\begin{tarjeta}{Lo que se sabe}
+C4 contiene ejemplos de benchmarks. GPT-3 marcó con 13-gramas sus ejemplos sucios. Deng et al. reconstruyen opciones faltantes desde el modelo.
+\end{tarjeta}
+\begin{tarjeta}{GSM1k}
+Problemas nuevos al estilo de GSM8K. Varias familias pierden puntos. Otras no.
+\end{tarjeta}
+\end{columns}
+\fuente{Dodge et al., 2021. Documenting large webtext corpora. EMNLP. Brown et al., 2020, apéndice C. Deng et al., 2024. NAACL. Zhang et al., 2024. A careful examination of LLM performance on grade school arithmetic. NeurIPS}
+\end{frame}
+
+\begin{frame}{LLM como juez}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{tikzpicture}[every node/.style={font=\small}]
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=22mm,minimum height=9mm] (a) at (0,0.8) {respuesta A};
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=22mm,minimum height=9mm] (b) at (0,-0.8) {respuesta B};
+  \node[draw=ldrorange,thick,fill=white,minimum width=16mm,minimum height=9mm] (j) at (3.4,0) {juez};
+  \draw[-{Stealth},ldrnavy] (a)--(j); \draw[-{Stealth},ldrnavy] (b)--(j);
+  \draw[-{Stealth},ldrorange,thick] (j)--(5.4,0) node[right] {A};
+  \node[font=\scriptsize\color{ldrgrey}] at (2.7,-1.5) {y luego se intercambian A y B};
+\end{tikzpicture}
+\column{0.46\textwidth}
+\begin{tarjeta}{Zheng et al., 2023}
+GPT-4 como juez coincide con los humanos más del 80\,\% de las veces, igual que los humanos entre sí.
+\end{tarjeta}
+\begin{tarjeta}{Sesgos medidos}
+Posición. Verbosidad. Preferencia por el propio estilo. La mitigación mínima es juzgar en los dos órdenes.
+\end{tarjeta}
+\end{columns}
+\fuente{Zheng et al., 2023. Judging LLM-as-a-judge with MT-Bench and Chatbot Arena. NeurIPS Datasets and Benchmarks. CME 295, lecture 7}
+\end{frame}
+
+\begin{frame}{Buenas prácticas para un juez}
+\centering
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Práctica} & \textbf{Por qué} \\
+\midrule
+escala binaria antes que fina & los jueces son poco consistentes en escalas de 1 a 10 \\
+razonar antes de puntuar & la puntuación sin justificación es más sesgada \\
+juzgar en los dos órdenes & cancela el sesgo de posición \\
+guías explícitas y ejemplos & reduce el sesgo de verbosidad \\
+calibrar con humanos & el acuerdo con personas es la única validación \\
+temperatura cero y repetición & para que el número sea reproducible \\
+\bottomrule
+\end{tabular}
+\fuente{CME 295, lecture 7, best practices. Zheng et al., 2023}
+\end{frame}
+
+\begin{frame}{Evaluar agentes}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{tikzpicture}[every node/.style={font=\small}]
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=18mm,minimum height=8mm] (t) at (0,0) {tarea};
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=20mm,minimum height=8mm] (p) at (2.5,0) {trayectoria};
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=18mm,minimum height=8mm] (r) at (5.0,0) {resultado};
+  \draw[-{Stealth},ldrnavy] (t)--(p); \draw[-{Stealth},ldrnavy] (p)--(r);
+  \node[below=3mm of p,xshift=-6mm,font=\scriptsize\color{ldrgrey},align=center] {llamadas a herramientas,\\errores recuperados, coste};
+  \node[below=12mm of r,font=\scriptsize\color{ldrgrey},align=center] {tests que pasan,\\estado final correcto};
+\end{tikzpicture}
+\column{0.46\textwidth}
+\begin{tarjeta}{SWE-bench}
+2 294 issues reales de GitHub. Se evalúa si el parche hace pasar los tests ocultos. El resultado, no el texto.
+\end{tarjeta}
+\begin{tarjeta}{Lo que cambia}
+Varianza alta entre intentos. Conviene reportar la tasa de éxito en $k$ intentos independientes, no el mejor.
+\end{tarjeta}
+\end{columns}
+\fuente{Jimenez et al., 2024. SWE-bench. ICLR. Yao et al., 2024. $\tau$-bench, métrica pass\textasciicircum k. CME 295, lecture 7}
+\end{frame}
+
+% =====================================================================
+\seccion{Lista de comprobación}{%
+\begin{tikzpicture}[scale=0.8]
+  \foreach \i in {0,1,2,3}{\draw[white,thick] (0,-\i*0.8) rectangle (0.5,-\i*0.8+0.5); \draw[white] (0.8,-\i*0.8+0.25)--(3,-\i*0.8+0.25);}
+  \draw[ldrorange,very thick] (0.1,-0.75+0.5)--(0.25,-0.95+0.5)--(0.5,-0.55+0.5);
+\end{tikzpicture}}
+
+\begin{frame}{Antes de creerte un resultado}
+\centering\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Pregunta} & \textbf{Clase donde se vio} \\
+\midrule
+¿Escribí la predicción antes de correrlo? & 6 \\
+¿Cambié una sola cosa? & 6 \\
+¿Cuántas semillas y cuál es el intervalo? & 6 \\
+¿La escalera de modelos chicos apunta igual? & 3 y 6 \\
+¿La mejora en perplejidad aparece en un benchmark con intervalo? & 6 \\
+¿Comprobé contaminación del benchmark? & 6 \\
+¿Puede otra persona repetirlo con mis datos y mi código? & 3 y 6 \\
+\bottomrule
+\end{tabular}
+\vspace{4mm}
+\mensaje{Entender es predecir. Lo demás es repetir recetas}
+\fuente{Síntesis del curso a partir de CS312 Deep Learning Alchemy}
+\end{frame}
+
+\begin{frame}{Para correr en casa}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{tarjeta}{Código de la clase}
+\scriptsize
+\texttt{codigo/06\_semillas\_ablacion.py}\\
+\texttt{codigo/06\_bootstrap\_benchmark.py}\\
+\texttt{codigo/06\_ley\_de\_escala.py}\\
+\texttt{codigo/06\_contaminacion.py}
+\end{tarjeta}
+\column{0.46\textwidth}
+\begin{tarjeta}{Modelos locales}
+Gemma 3 270M, Qwen3 0.6B, Llama 3.2 1B\\
+SmolLM3 3B, OLMo 2 y 3 7B
+\end{tarjeta}
+\begin{tarjeta}{Ver y leer}
+CS312, lectures 1, 2 y 6\\
+Karpathy, nanochat, el README completo
+\end{tarjeta}
+\end{columns}
+\fuente{Tamaños según la LLM Architecture Gallery de Sebastian Raschka}
+\end{frame}
+
+\gracias
+\end{document}

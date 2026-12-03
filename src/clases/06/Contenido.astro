@@ -1,0 +1,93 @@
+---
+// Texto de la clase 6. Cada sección es un tema con su cita. Los enlaces internos pasan por url().
+import Modelos from '@/components/Modelos.astro';
+import { url } from '@/lib/url';
+---
+
+<section class="seccion">
+  <h3><small>Punto de partida</small>Una ciencia experimental</h3>
+  <p>CS312 Deep Learning Alchemy parte de dos convicciones. La alquimia se aprende con las manos, porque muchos modelos mentales clásicos no sobreviven a la era de la escala. Y predecir es entender, así que la forma de evaluar a alguien es pedirle que adivine el resultado de un experimento que no ha visto <a href="#ref-1">[1]</a>. El preentrenamiento se presta a esto por tres razones. La pérdida de validación predice la utilidad con poco ruido, lo pequeño predice lo grande gracias a las leyes de escala, y todo empieza de cero <a href="#ref-1">[1]</a>.</p>
+  <p>La recomendación más concreta del curso es pre-registrar. Escribir la predicción antes de correr, comparar después y corregir el modelo mental. La tentación de pedirle al modelo de lenguaje que haga el informe produce peores experimentos y menos aprendizaje <a href="#ref-1">[1]</a>.</p>
+</section>
+
+<section class="seccion">
+  <h3><small>Varianza</small>La semilla también es un hiperparámetro</h3>
+  <p>Las fuentes de azar son el orden de los datos, la inicialización y la regularización estocástica. En CIFAR no son aditivas. Cualquiera sola produce una varianza parecida, lo que sugiere que el entrenamiento se comporta como un sistema caótico <a href="#ref-1">[1]</a> <a href="#ref-2">[2]</a>. Picard entrena ResNet en CIFAR-10 con la misma receta y semillas distintas y encuentra una desviación cercana a medio punto y casi dos puntos entre la mejor y la peor semilla <a href="#ref-3">[3]</a>.</p>
+  <p>La consecuencia práctica es reportar el error estándar, la desviación entre semillas dividida por la raíz de su número, y comparar variantes en pareado, con la misma semilla para ambas, porque el ruido común se cancela <a href="#ref-1">[1]</a>.</p>
+<pre class="codigo">acc_a = [entrenar(s, residual=True)  <span class="k">for</span> s <span class="k">in</span> range(8)]
+acc_b = [entrenar(s, residual=False) <span class="k">for</span> s <span class="k">in</span> range(8)]
+d = np.array(acc_a) - np.array(acc_b)        <span class="c"># diferencia pareada</span>
+ee = d.std(ddof=1) / np.sqrt(len(d))
+ic = (d.mean() - 1.96 * ee, d.mean() + 1.96 * ee)</pre>
+  <a class="codigo-link" href={url('codigo/06_semillas_ablacion.py')}>codigo/06_semillas_ablacion.py</a>
+</section>
+
+<section class="seccion">
+  <h3><small>Ablaciones</small>Quitar una pieza a la vez</h3>
+  <p>El ejemplo de tarea de CS312 parte de un Transformer de 8 capas preentrenado con 614 millones de tokens, con prenorm, atención, MLP, residuales y posición, y pide ordenar las variantes sin cada pieza por pérdida final antes de ver el resultado <a href="#ref-1">[1]</a>. Las pistas están en la literatura. Sin residual el gradiente atraviesa ocho productos <a href="#ref-4">[4]</a>. Sin atención no hay mezcla entre posiciones. Sin MLP se pierden dos tercios de los parámetros <a href="#ref-5">[5]</a>. Sin prenorm la escala de las activaciones queda sin control <a href="#ref-6">[6]</a>. Y la que sorprende, un modelo causal sin codificación de posición sigue aprendiendo la posición a partir de la máscara y la pérdida sube poco <a href="#ref-7">[7]</a> <a href="#ref-8">[8]</a>.</p>
+  <p>El script de la clase repite la ablación del residual en miniatura. Un MLP de 16 capas y 16 unidades, Adam, 600 pasos y ocho semillas sobre dos anillos sintéticos. Con residual llega a 0,976 de exactitud de validación. Sin residual se queda en 0,537. La diferencia pareada es +0,44 con intervalo [+0,39, +0,48]. A esa profundidad la red sin residual no entrena, que es el fenómeno de He y colaboradores <a href="#ref-4">[4]</a>.</p>
+  <div class="dato"><span class="n">+0,44</span><span class="t">diferencia pareada de exactitud entre MLP con y sin residual a 16 capas, ocho semillas, intervalo del 95 por ciento [+0,39, +0,48]. Salida de codigo/06_semillas_ablacion.py.</span></div>
+  <p>La pregunta de la ablación de posición ya se volvió decisión de diseño. SmolLM3 quita RoPE en una de cada cuatro capas y Llama 4 Maverick usa NoPE en sus capas de atención global <a href="#ref-9">[9]</a>.</p>
+  <Modelos slugs={['smollm3-3b', 'llama-4-maverick']} />
+</section>
+
+<section class="seccion">
+  <h3><small>Escalar</small>Que lo chico prediga lo grande</h3>
+  <p>Kaplan y colaboradores muestran que la pérdida cae como una ley de potencia en parámetros, datos y cómputo, con exponentes cercanos a 0,076 para los parámetros y 0,095 para los datos <a href="#ref-10">[10]</a>. Hoffmann y colaboradores corrigen la receta con tres métodos, entre ellos las curvas IsoFLOP, y concluyen que parámetros y tokens deben crecer a la par, unos 20 tokens por parámetro. Chinchilla, con 70 mil millones de parámetros y 1,4 billones de tokens, supera a Gopher, con 280 mil millones y 300 mil millones de tokens, al mismo cómputo <a href="#ref-11">[11]</a>.</p>
+<pre class="codigo"><span class="c"># escalera de modelos chicos, 20 tokens por parámetro</span>
+N = np.array([1e7, 2e7, 5e7, 1e8, 2e8, 5e8])
+L = perdida(N, 20 * N)
+pend, inter = np.polyfit(np.log(N), np.log(L - E), 1)
+pred = <span class="k">lambda</span> N: E + np.exp(inter) * N ** pend</pre>
+  <a class="codigo-link" href={url('codigo/06_ley_de_escala.py')}>codigo/06_ley_de_escala.py</a>
+  <p>El script ajusta la recta en log log con seis modelos entre 10 y 500 millones de parámetros y extrapola a 1, 7 y 70 mil millones con errores por debajo de 0,3 por ciento. Funciona porque la simulación usa la misma forma paramétrica que el ajuste. En la realidad el error crece con la distancia extrapolada y CS336 dedica dos clases a las trampas de ese ajuste <a href="#ref-12">[12]</a>.</p>
+  <p>El otro problema es que el mejor learning rate se mueve al ensanchar el modelo. Con la parametrización muP de Yang y colaboradores se queda quieto, así que se ajusta en un modelo chico y se transfiere. Ajustaron un GPT-3 de 6,7 mil millones de parámetros con un proxy de 40 millones gastando cerca del 7 por ciento del cómputo del preentrenamiento <a href="#ref-13">[13]</a>. Cohen y colaboradores muestran además que con descenso de gradiente completo la curvatura máxima del hessiano sube hasta 2 sobre el learning rate y se queda oscilando ahí. La teoría clásica diría que diverge y no diverge <a href="#ref-14">[14]</a>.</p>
+</section>
+
+<section class="seccion">
+  <h3><small>En casa</small>El laboratorio en una GPU</h3>
+  <p>Hay modelos de la galería pensados para experimentar en una GPU de escritorio. Sirven para afinar, medir perplejidad por dominio, comparar cuantizaciones y correr ablaciones de inferencia <a href="#ref-9">[9]</a>.</p>
+  <Modelos slugs={['gemma-3-270m', 'qwen3-0-6b', 'llama-3-2-1b', 'ouro-thinking-2-6b', 'smollm3-3b', 'nanbeige-4-1-3b']} />
+  <p>Los speedruns convierten eso en ciencia. modded-nanogpt fija un objetivo, 3,28 de pérdida de validación en FineWeb con un GPT-2 small, y cada récord es un cambio de arquitectura u optimizador medido contra el mismo blanco. La línea base de llm.c tardaba 45 minutos en 8 H100 <a href="#ref-15">[15]</a>. nanochat entrena un LLM completo, del tokenizador al chat, por unos 100 dólares de cómputo <a href="#ref-16">[16]</a>. Lo que conviene medir en casa es la pérdida de validación por dominio, los tokens por segundo, la memoria pico, la varianza con al menos tres semillas y un benchmark chico con intervalo.</p>
+  <p>La reproducibilidad completa exige datos, código, checkpoints intermedios y registros de entrenamiento. OLMo publica todo eso, lo que lo convierte en el único caso de la galería donde se puede repetir el experimento y no solo descargar el resultado <a href="#ref-17">[17]</a> <a href="#ref-18">[18]</a>.</p>
+  <Modelos slugs={['olmo-2-7b', 'olmo-3-7b']} />
+</section>
+
+<section class="seccion">
+  <h3><small>Evaluación</small>Perplejidad, benchmarks y cuánto vale un punto</h3>
+  <p>La perplejidad es la exponencial de la entropía cruzada media por token. Es continua, barata y con poco ruido, y por eso es la que predice la escala. Los benchmarks son discretos, tienen pocas preguntas y dependen de la plantilla, pero miden lo que se quiere usar. MMLU tiene 14 042 preguntas de prueba en 57 materias <a href="#ref-19">[19]</a>, GSM8K tiene 1 319 problemas de prueba <a href="#ref-20">[20]</a> y HumanEval tiene 164 funciones con tests y el estimador insesgado de pass@k <a href="#ref-21">[21]</a>.</p>
+  <p>Con una exactitud real del 70 por ciento el intervalo normal del 95 por ciento es 1,96 por la raíz de p por 1 menos p sobre n. En MMLU son 0,8 puntos a cada lado, en GSM8K 2,5 y en HumanEval 7. Dos modelos separados por dos puntos de HumanEval no se distinguen del ruido, y las tablas de los papers rara vez traen el intervalo.</p>
+  <div class="dato"><span class="n">±7</span><span class="t">puntos de intervalo del 95 por ciento en HumanEval con 164 problemas y exactitud real del 70 por ciento. Salida de codigo/06_bootstrap_benchmark.py.</span></div>
+  <a class="codigo-link" href={url('codigo/06_bootstrap_benchmark.py')}>codigo/06_bootstrap_benchmark.py</a>
+</section>
+
+<section class="seccion">
+  <h3><small>Contaminación</small>Cuando el examen estaba en el libro</h3>
+  <p>Dodge y colaboradores documentan ejemplos de benchmarks dentro de C4 <a href="#ref-22">[22]</a>. El reporte de GPT-3 marca con solapamiento de 13-gramas los ejemplos sucios de sus evaluaciones <a href="#ref-23">[23]</a>. Deng y colaboradores reconstruyen opciones faltantes de benchmarks a partir del propio modelo <a href="#ref-24">[24]</a>. GSM1k escribe problemas nuevos al estilo de GSM8K y encuentra que varias familias de modelos pierden puntos al cambiar de conjunto mientras otras no <a href="#ref-25">[25]</a>.</p>
+<pre class="codigo"><span class="k">def</span> ngramas(texto, n):
+    w = re.findall(r"\w+", texto.lower())
+    <span class="k">return</span> {'{'}tuple(w[i:i+n]) <span class="k">for</span> i <span class="k">in</span> range(len(w)-n+1){'}'}
+
+<span class="k">def</span> contaminado(pregunta, corpus_ngramas, n=8):
+    <span class="k">return</span> len(ngramas(pregunta, n) &amp; corpus_ngramas) &gt; 0</pre>
+  <a class="codigo-link" href={url('codigo/06_contaminacion.py')}>codigo/06_contaminacion.py</a>
+  <p>El solapamiento exacto atrapa copias literales y deja pasar paráfrasis y traducciones. Por eso la defensa de fondo es escribir evaluaciones nuevas.</p>
+</section>
+
+<section class="seccion">
+  <h3><small>Jueces</small>LLM como juez y agentes</h3>
+  <p>Zheng y colaboradores muestran que GPT-4 como juez coincide con los humanos más del 80 por ciento de las veces, el mismo nivel de acuerdo que los humanos entre sí, y miden tres sesgos. Posición, verbosidad y preferencia por el propio estilo <a href="#ref-26">[26]</a>. CME 295 resume las buenas prácticas. Escala binaria antes que fina, razonar antes de puntuar, juzgar en los dos órdenes, guías explícitas, calibrar con humanos y temperatura cero con repetición para que el número sea reproducible <a href="#ref-27">[27]</a>.</p>
+  <p>Para agentes se evalúa el resultado y no el texto. SWE-bench reúne 2 294 issues reales de GitHub y comprueba si el parche hace pasar los tests ocultos <a href="#ref-28">[28]</a>. Como la varianza entre intentos es alta, conviene reportar la tasa de éxito en k intentos independientes y no el mejor <a href="#ref-29">[29]</a>.</p>
+  <table class="tabla">
+    <thead><tr><th>Antes de creerte un resultado</th><th>Clase</th></tr></thead>
+    <tbody>
+      <tr><td>¿Escribí la predicción antes de correrlo?</td><td>6</td></tr>
+      <tr><td>¿Cambié una sola cosa?</td><td>6</td></tr>
+      <tr><td>¿Cuántas semillas y cuál es el intervalo?</td><td>6</td></tr>
+      <tr><td>¿La escalera de modelos chicos apunta igual?</td><td>3 y 6</td></tr>
+      <tr><td>¿La mejora en perplejidad aparece en un benchmark con intervalo?</td><td>6</td></tr>
+      <tr><td>¿Comprobé contaminación del benchmark?</td><td>6</td></tr>
+      <tr><td>¿Puede otra persona repetirlo con mis datos y mi código?</td><td>3 y 6</td></tr>
+    </tbody>
+  </table>
+</section>

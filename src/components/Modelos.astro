@@ -1,0 +1,24 @@
+---
+// Fichas de modelos reales con enlace a su torre en la ciudad 3D del laboratorio.
+// Los datos salen de la LLM Architecture Gallery de Sebastian Raschka. Un slug que no existe rompe el build.
+import { modelo, resumenModelo } from '@/lib/galeria';
+import { url } from '@/lib/url';
+
+interface Props {
+	slugs: string[];
+}
+
+const modelos = Astro.props.slugs.map(modelo);
+---
+
+<div class="modelos">
+	{modelos.map((m) => (
+		<a class="modelo" href={`${url('lab/')}#/galeria?m=${encodeURIComponent(m.slug)}`} title={m.note}>
+			<b>{m.name}</b>
+			<span>
+				{m.org}, {m.date.slice(0, 4)}
+			</span>
+			<i>{resumenModelo(m)}</i>
+		</a>
+	))}
+</div>

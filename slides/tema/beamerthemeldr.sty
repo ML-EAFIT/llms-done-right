@@ -1,0 +1,164 @@
+% Tema Beamer del curso "LLMs Done Right".
+% Azul marino, poco texto, una figura por lámina.
+% Compilar con lualatex.
+\ProvidesPackage{beamerthemeldr}[2026/12/02 LLMs Done Right]
+
+\RequirePackage{fontspec}
+\RequirePackage{tikz}
+\RequirePackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric,fit,backgrounds,decorations.pathreplacing,matrix,patterns}
+\RequirePackage{tcolorbox}
+\tcbuselibrary{skins,listings,breakable}
+\RequirePackage{listings}
+\RequirePackage{booktabs}
+\RequirePackage{amsmath,amssymb}
+
+\setsansfont{Fira Sans}[Scale=0.96,BoldFont={Fira Sans SemiBold}]
+\setmonofont{Fira Mono}[Scale=0.84]
+
+% ---------- colores ----------
+\definecolor{ldrnavy}{HTML}{3E567A}
+\definecolor{ldrnavydark}{HTML}{2E4260}
+\definecolor{ldrsky}{HTML}{F1F4F9}
+\definecolor{ldrsky2}{HTML}{E3E9F3}
+\definecolor{ldrline}{HTML}{C9D3E3}
+\definecolor{ldrink}{HTML}{1E2A3A}
+\definecolor{ldrgrey}{HTML}{6B7686}
+\definecolor{ldrgreen}{HTML}{3F8F6E}
+\definecolor{ldrorange}{HTML}{D08A3C}
+\definecolor{ldrred}{HTML}{B5493A}
+\definecolor{ldrpurple}{HTML}{7A5FA6}
+
+\setbeamercolor{normal text}{fg=ldrink,bg=white}
+\setbeamercolor{structure}{fg=ldrnavy}
+\setbeamercolor{frametitle}{fg=ldrnavy,bg=ldrsky}
+\setbeamercolor{title}{fg=ldrnavy}
+\setbeamercolor{subtitle}{fg=ldrgrey}
+\setbeamercolor{author}{fg=ldrink}
+\setbeamercolor{institute}{fg=ldrgrey}
+\setbeamercolor{item}{fg=ldrnavy}
+\setbeamercolor{footline}{fg=ldrgrey}
+\setbeamercolor{block title}{fg=white,bg=ldrnavy}
+\setbeamercolor{block body}{fg=ldrink,bg=ldrsky}
+\setbeamercolor{alerted text}{fg=ldrred}
+\setbeamercolor{caption name}{fg=ldrgrey}
+
+\setbeamerfont{frametitle}{size=\large,series=\bfseries}
+\setbeamerfont{title}{size=\LARGE,series=\bfseries}
+\setbeamerfont{subtitle}{size=\normalsize,series=\mdseries}
+\setbeamerfont{author}{size=\small,series=\bfseries}
+\setbeamerfont{institute}{size=\footnotesize}
+\setbeamerfont{footline}{size=\tiny}
+\setbeamerfont{caption}{size=\scriptsize}
+\setbeamerfont{block title}{size=\small,series=\bfseries}
+
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize items}{\textcolor{ldrnavy}{\scriptsize$\bullet$}}
+\setbeamertemplate{enumerate items}[default]
+\setbeamertemplate{blocks}[rounded=false]
+\setbeamertemplate{caption}{\insertcaption}
+\setbeamersize{text margin left=1.1cm,text margin right=1.1cm}
+
+% ---------- barra de título ----------
+\setbeamertemplate{frametitle}{%
+  \vskip-1pt
+  \begin{beamercolorbox}[wd=\paperwidth,ht=0.95cm,dp=0.28cm,leftskip=1.1cm,rightskip=1.1cm]{frametitle}
+    \usebeamerfont{frametitle}\insertframetitle%
+    \ifx\insertframesubtitle\@empty\else\hfill{\normalfont\small\color{ldrgrey}\insertframesubtitle}\fi
+  \end{beamercolorbox}
+  \vskip2pt
+}
+
+% ---------- pie: fuente y número ----------
+\gdef\ldr@fuente{}
+\newcommand{\fuente}[1]{\gdef\ldr@fuente{#1}}
+\setbeamertemplate{footline}{%
+  \begin{beamercolorbox}[wd=\paperwidth,ht=0.5cm,dp=0.2cm,leftskip=1.1cm,rightskip=1.1cm]{footline}
+    \usebeamerfont{footline}\color{ldrgrey}\parbox[b]{\dimexpr\paperwidth-3.4cm\relax}{\raggedright\ldr@fuente}\hfill\insertframenumber
+  \end{beamercolorbox}
+  \gdef\ldr@fuente{}%
+}
+
+% ---------- portada ----------
+\setbeamertemplate{title page}{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[ldrnavy] (current page.north west) rectangle ([yshift=-0.18cm]current page.north east);
+  \end{tikzpicture}
+  \vspace{1.4cm}
+  \begin{minipage}{0.6\textwidth}
+    {\usebeamerfont{title}\usebeamercolor[fg]{title}\inserttitle\par}
+    \vspace{0.3cm}
+    {\usebeamerfont{subtitle}\usebeamercolor[fg]{subtitle}\insertsubtitle\par}
+    \vspace{0.8cm}
+    {\usebeamerfont{author}\usebeamercolor[fg]{author}\insertauthor\par}
+    \vspace{0.12cm}
+    {\usebeamerfont{institute}\usebeamercolor[fg]{institute}\insertinstitute\par}
+  \end{minipage}%
+  \begin{minipage}{0.38\textwidth}
+    \centering\ldr@titlefig
+  \end{minipage}
+}
+\newcommand{\ldr@titlefig}{}
+\newcommand{\figuraportada}[1]{\renewcommand{\ldr@titlefig}{#1}}
+
+% ---------- lámina de sección ----------
+\newcounter{ldrsec}
+\newcommand{\seccion}[2]{%
+  \stepcounter{ldrsec}%
+  \section{#1}%
+  {\setbeamercolor{background canvas}{bg=ldrnavy}%
+  \begin{frame}[plain]
+    \begin{minipage}{0.55\textwidth}
+      \hspace*{0.6cm}\begin{minipage}{0.9\textwidth}
+      {\fontsize{40}{40}\selectfont\bfseries\color{white}\ldrdosdigitos{\theldrsec}\par}
+      \vspace{0.35cm}
+      {\Large\bfseries\color{white}#1\par}
+      \vspace{0.5cm}
+      {\color{white}\rule{1.6cm}{1.2pt}}
+      \end{minipage}
+    \end{minipage}%
+    \begin{minipage}{0.42\textwidth}
+      \centering #2
+    \end{minipage}
+  \end{frame}}
+}
+\newcommand{\ldrdosdigitos}[1]{\ifnum#1<10 0\fi\number#1}
+
+% ---------- tarjetas ----------
+\newtcolorbox{tarjeta}[2][]{enhanced,colback=white,colframe=ldrline,boxrule=0.6pt,arc=2pt,
+  title={#2},coltitle=ldrnavy,colbacktitle=ldrsky,fonttitle=\small\bfseries,
+  attach boxed title to top center={yshift=-2mm},boxed title style={colframe=ldrline,boxrule=0.6pt,arc=2pt},
+  top=4mm,left=2mm,right=2mm,bottom=2mm,#1}
+\newtcolorbox{nota}[1][Nota]{colback=ldrsky,colframe=ldrnavy,boxrule=0pt,leftrule=2pt,arc=0pt,
+  title={#1},coltitle=white,colbacktitle=ldrnavy,fonttitle=\small\bfseries,top=1mm,bottom=1mm}
+\newtcolorbox{alerta}[1][Ojo]{colback=ldrsky,colframe=ldrorange,boxrule=0pt,leftrule=2pt,arc=0pt,
+  title={#1},coltitle=white,colbacktitle=ldrorange,fonttitle=\small\bfseries,top=1mm,bottom=1mm}
+
+% ---------- código ----------
+\lstdefinestyle{ldr}{
+  language=Python,basicstyle=\ttfamily\scriptsize\color{ldrink},
+  keywordstyle=\color{ldrnavy}\bfseries,commentstyle=\color{ldrgrey}\itshape,
+  stringstyle=\color{ldrgreen},numberstyle=\tiny\color{ldrgrey},
+  backgroundcolor=\color{ldrsky},frame=none,xleftmargin=2mm,framexleftmargin=2mm,
+  showstringspaces=false,breaklines=true,tabsize=4,columns=fullflexible,keepspaces=true,
+  morekeywords={self,np,torch},literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'\i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1
+}
+\lstset{style=ldr}
+\lstnewenvironment{codigo}[1][]{\lstset{style=ldr,#1}}{}
+
+% ---------- utilidades ----------
+\newcommand{\cita}[1]{{\color{ldrgrey}\footnotesize #1}}
+\newcommand{\modelos}[1]{\par\vspace{2mm}{\scriptsize\color{ldrnavy}\textbf{En la galería}\enspace\color{ldrink}#1}}
+\newcommand{\grande}[1]{{\fontsize{28}{30}\selectfont\bfseries\color{ldrnavy}#1}}
+\newcommand{\mensaje}[1]{\begin{center}\Large\bfseries\color{ldrnavy}#1\end{center}}
+\newcommand{\gracias}{%
+  \begin{frame}[plain]
+    \begin{tikzpicture}[remember picture,overlay]
+      \fill[ldrnavy] (current page.north west) rectangle ([yshift=-0.18cm]current page.north east);
+    \end{tikzpicture}
+    \vspace{1.5cm}
+    {\fontsize{34}{36}\selectfont\bfseries\color{ldrnavy}Gracias\par}
+    \vspace{0.3cm}{\large\color{ldrgrey}¿Preguntas?\par}
+    \vspace{1cm}{\footnotesize\color{ldrgrey}Material del curso en \texttt{jerohoyos.github.io/llms-done-right}\par}
+  \end{frame}}

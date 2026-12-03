@@ -1,0 +1,630 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{../tema/beamerthemeldr}
+
+\title{Redes neuronales y su historia}
+\subtitle{LLMs Done Right. Clase 1 de 6}
+\author{Jerónimo Hoyos Botero}
+\figuraportada{%
+\begin{tikzpicture}[scale=0.55,every node/.style={circle,draw=ldrnavy,fill=ldrsky,minimum size=5mm,inner sep=0}]
+  \foreach \i in {1,2,3}{\node (a\i) at (0,-\i*1.1) {};}
+  \foreach \i in {1,...,4}{\node (b\i) at (2.2,-\i*1.1+0.55) {};}
+  \foreach \i in {1,2}{\node (c\i) at (4.4,-\i*1.1-0.55) {};}
+  \foreach \i in {1,2,3}\foreach \j in {1,...,4}\draw[ldrline] (a\i)--(b\j);
+  \foreach \i in {1,...,4}\foreach \j in {1,2}\draw[ldrline] (b\i)--(c\j);
+\end{tikzpicture}}
+
+\begin{document}
+\begin{frame}[plain]\titlepage\end{frame}
+
+\begin{frame}{De dónde sale este curso}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\small
+\begin{itemize}
+\item \textbf{CME 295} Transformers \& LLMs, Stanford
+\item \textbf{CS336} Language Modeling from Scratch, Stanford
+\item \textbf{CS312} Deep Learning Alchemy, Stanford
+\item \textbf{LLM Math}, avidlive.ai
+\item \textbf{Neural Networks, Zero to Hero}, Andrej Karpathy
+\item \textbf{LLM Architecture Gallery}, Sebastian Raschka
+\end{itemize}
+\column{0.46\textwidth}
+\begin{nota}[Regla del curso]
+Cada dato viene de un paper. Cada concepto se asocia a un modelo real que puedes correr en tu máquina.
+\end{nota}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Las seis clases}
+\centering
+\begin{tikzpicture}[x=2.25cm,every node/.style={align=center}]
+\foreach \i/\t/\c/\d in {1/Redes y\\historia/ldrnavy/white,2/Arquitecturas/white/ldrink,3/Entrenamiento/white/ldrink,4/Post-training\\y RL/white/ldrink,5/LLM\\systems/white/ldrink,6/Experimentación/white/ldrink}{
+  \node[draw=ldrline,fill=\c,text=\d,minimum width=2cm,minimum height=1.5cm,font=\small] (n\i) at (\i,0) {\t};
+  \node[above=1mm of n\i,font=\scriptsize\color{ldrgrey}] {0\i};}
+\foreach \i [evaluate=\i as \j using int(\i+1)] in {1,...,5}\draw[-{Stealth},ldrgrey] (n\i)--(n\j);
+\end{tikzpicture}
+\vspace{6mm}
+\mensaje{Hoy. Por qué la estructura del modelo importa tanto como el modelo}
+\end{frame}
+
+% =====================================================================
+\seccion{La neurona artificial}{%
+\begin{tikzpicture}[scale=0.9]
+  \foreach \i/\y in {1/1,2/0,3/-1}{\node[circle,fill=white,minimum size=4mm,inner sep=0] (x\i) at (0,\y) {};}
+  \node[circle,draw=white,thick,minimum size=9mm,inner sep=0] (s) at (2.2,0) {\color{white}$\sum$};
+  \foreach \i in {1,2,3}\draw[white] (x\i)--(s);
+  \draw[white,-{Stealth}] (s)--(3.6,0);
+\end{tikzpicture}}
+
+\begin{frame}{1943. La neurona lógica}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{tikzpicture}[scale=0.9]
+  \foreach \i/\y in {1/1,2/0,3/-1}{\node[circle,draw=ldrnavy,fill=ldrsky,minimum size=6mm,inner sep=0] (x\i) at (0,\y) {$x_\i$};}
+  \node[circle,draw=ldrnavy,fill=ldrsky,minimum size=11mm,inner sep=0] (s) at (2.8,0) {$\sum \geq \theta$};
+  \foreach \i in {1,2,3}\draw[-{Stealth},ldrnavy] (x\i)--(s);
+  \draw[-{Stealth},ldrnavy] (s)--(4.6,0) node[right] {$y\in\{0,1\}$};
+\end{tikzpicture}
+\column{0.46\textwidth}
+\begin{tarjeta}{Qué puede hacer}
+Compuertas AND, OR y NOT. Toda función booleana si se combinan.
+\end{tarjeta}
+\begin{tarjeta}{Qué no puede hacer}
+Aprender. Los pesos se fijan a mano.
+\end{tarjeta}
+\end{columns}
+\fuente{McCulloch y Pitts, 1943. A logical calculus of the ideas immanent in nervous activity. Bull. Math. Biophysics 5}
+\end{frame}
+
+\begin{frame}[fragile]{1958. El perceptrón aprende}
+\begin{columns}[T]
+\column{0.48\textwidth}
+\[ y=\mathbb{1}\!\left[\,w^{\top}x+b>0\,\right] \qquad w\leftarrow w+\eta\,(t-y)\,x \]
+\begin{codigo}
+import numpy as np
+def perceptron(X, t, pasos=100, eta=0.1):
+    w, b = np.zeros(X.shape[1]), 0.0
+    for _ in range(pasos):
+        for x, ti in zip(X, t):
+            y = float(w @ x + b > 0)
+            w += eta * (ti - y) * x
+            b += eta * (ti - y)
+    return w, b
+\end{codigo}
+\column{0.48\textwidth}
+\begin{tikzpicture}[scale=0.8]
+  \draw[ldrline,->] (0,0)--(4,0); \draw[ldrline,->] (0,0)--(0,3.6);
+  \foreach \p in {(0.6,0.5),(1.2,1.1),(0.8,2.0),(1.7,0.4)} \fill[ldrnavy] \p circle (3pt);
+  \foreach \p in {(2.8,2.9),(3.3,2.1),(2.3,3.2),(3.6,3.3)} \draw[ldrorange,thick] \p circle (3pt);
+  \draw[ldrnavy,thick] (0.3,3.4)--(3.8,0.3);
+\end{tikzpicture}
+\begin{nota}[Dato]
+Converge en un número finito de pasos si los datos son linealmente separables.
+\end{nota}
+\end{columns}
+\fuente{Rosenblatt, 1958. The perceptron. Psychological Review 65. Prueba de convergencia en Novikoff, 1962}
+\end{frame}
+
+\begin{frame}{1969. Lo que una línea no separa}
+\begin{columns}[T]
+\column{0.42\textwidth}
+\begin{tikzpicture}[scale=1.3]
+  \draw[ldrline] (0,0) grid[step=1] (1,1);
+  \fill[ldrnavy] (0,0) circle (4pt); \fill[ldrnavy] (1,1) circle (4pt);
+  \draw[ldrorange,very thick] (1,0) circle (4pt); \draw[ldrorange,very thick] (0,1) circle (4pt);
+  \node[below left,font=\scriptsize] at (0,0) {00}; \node[below right,font=\scriptsize] at (1,0) {10};
+  \node[above left,font=\scriptsize] at (0,1) {01}; \node[above right,font=\scriptsize] at (1,1) {11};
+  \node[font=\small\color{ldrgrey}] at (0.5,-0.6) {XOR};
+\end{tikzpicture}
+\column{0.54\textwidth}
+\begin{tarjeta}{El libro}
+Minsky y Papert demuestran límites formales del perceptrón de una capa. XOR y paridad quedan fuera.
+\end{tarjeta}
+\begin{tarjeta}{La consecuencia}
+Cae la financiación. Primer invierno de la IA.
+\end{tarjeta}
+\end{columns}
+\fuente{Minsky y Papert, 1969. Perceptrons. MIT Press}
+\end{frame}
+
+\begin{frame}[fragile]{1986. Backpropagation}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{tikzpicture}[node distance=9mm,every node/.style={font=\small}]
+  \node[draw=ldrnavy,fill=ldrsky,rounded corners=1pt,minimum width=14mm] (x) {$x$};
+  \node[draw=ldrnavy,fill=ldrsky,rounded corners=1pt,minimum width=14mm,right=of x] (h) {$h=\sigma(Wx)$};
+  \node[draw=ldrnavy,fill=ldrsky,rounded corners=1pt,minimum width=14mm,right=of h] (L) {$L$};
+  \draw[-{Stealth},ldrnavy] (x)--(h); \draw[-{Stealth},ldrnavy] (h)--(L);
+  \draw[-{Stealth},ldrorange,thick] ([yshift=-3mm]L.south west) to[bend left=20] node[below,font=\scriptsize] {$\partial L/\partial h$} ([yshift=-3mm]h.south east);
+  \draw[-{Stealth},ldrorange,thick] ([yshift=-3mm]h.south west) to[bend left=20] node[below,font=\scriptsize] {$\partial L/\partial x$} ([yshift=-3mm]x.south east);
+\end{tikzpicture}
+\[ \frac{\partial L}{\partial W}=\frac{\partial L}{\partial h}\,\frac{\partial h}{\partial W} \]
+\column{0.48\textwidth}
+\begin{codigo}
+# estilo micrograd (Karpathy)
+class Valor:
+    def __init__(s, d, hijos=()):
+        s.d, s.grad, s.hijos = d, 0.0, hijos
+        s._atras = lambda: None
+    def __mul__(s, o):
+        r = Valor(s.d * o.d, (s, o))
+        def _atras():
+            s.grad += o.d * r.grad
+            o.grad += s.d * r.grad
+        r._atras = _atras
+        return r
+\end{codigo}
+\end{columns}
+\fuente{Rumelhart, Hinton y Williams, 1986. Learning representations by back-propagating errors. Nature 323. Código basado en micrograd, Karpathy, Zero to Hero}
+\end{frame}
+
+\begin{frame}{1989. Aproximación universal}
+\begin{columns}[T]
+\column{0.55\textwidth}
+\begin{tikzpicture}
+\begin{axis}[width=7.6cm,height=5cm,axis lines=left,xlabel={},ylabel={},ticks=none,domain=-3:3,samples=120,legend style={draw=none,font=\scriptsize,at={(0.02,0.98)},anchor=north west}]
+\addplot[ldrgrey,thick] {sin(deg(x))*exp(-0.1*x*x)}; \addlegendentry{objetivo}
+\addplot[ldrnavy,dashed,thick] {1.2/(1+exp(-4*(x+1.5))) - 1.9/(1+exp(-4*(x-0.1))) + 1.1/(1+exp(-4*(x-1.8)))-0.2}; \addlegendentry{3 sigmoides}
+\end{axis}
+\end{tikzpicture}
+\column{0.42\textwidth}
+\begin{tarjeta}{Teorema}
+Una capa oculta con suficientes sigmoides aproxima cualquier función continua en un compacto.
+\end{tarjeta}
+\begin{alerta}
+No dice cuántas unidades, ni cuántos datos, ni si el gradiente la encuentra.
+\end{alerta}
+\end{columns}
+\fuente{Cybenko, 1989. Approximation by superpositions of a sigmoidal function. MCSS 2. Hornik, Stinchcombe y White, 1989. Neural Networks 2}
+\end{frame}
+
+% =====================================================================
+\seccion{Poderosa pero ciega}{%
+\begin{tikzpicture}[scale=0.8]
+  \draw[white,thick] (0,0) rectangle (3,3);
+  \foreach \i in {0.3,0.9,...,2.7}\foreach \j in {0.3,0.9,...,2.7}\fill[white,opacity=0.5] (\i,\j) circle (2pt);
+\end{tikzpicture}}
+
+\begin{frame}{Cuántos pesos pide una capa densa}
+\centering
+\begin{tikzpicture}[x=1cm]
+\foreach \i/\w/\h/\n/\t in {0/0.9/0.9/28$\times$28/{784 entradas},3.2/1.6/1.6/256$\times$256/{65 536 entradas},7.2/2.4/2.4/1000$\times$1000/{1 000 000 de entradas}}{
+  \draw[ldrnavy,fill=ldrsky] (\i,0) rectangle ++(\w,\h);
+  \node[below,font=\scriptsize] at (\i+\w/2,0) {\n};
+  \node[below=4mm,font=\scriptsize\color{ldrgrey}] at (\i+\w/2,0) {\t};}
+\end{tikzpicture}
+\vspace{5mm}
+\begin{tarjeta}{Con 1000 neuronas ocultas}
+\centering $784\cdot 10^{3}\approx 0{,}8$ M pesos \qquad $65\,536\cdot 10^{3}\approx 66$ M \qquad $10^{6}\cdot 10^{3}=10^{9}$
+\end{tarjeta}
+\mensaje{Una imagen mediana ya pide mil millones de pesos en una sola capa}
+\end{frame}
+
+\begin{frame}{Las redes pueden memorizar ruido}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{tikzpicture}
+\begin{axis}[width=7cm,height=5cm,ybar,bar width=9mm,ylabel={\scriptsize exactitud de entrenamiento},ymin=0,ymax=110,symbolic x coords={etiquetas reales,etiquetas aleatorias,píxeles aleatorios},xtick=data,x tick label style={font=\scriptsize},y tick label style={font=\scriptsize},nodes near coords,every node near coord/.append style={font=\scriptsize}]
+\addplot[fill=ldrnavy,draw=none] coordinates {(etiquetas reales,100) (etiquetas aleatorias,100) (píxeles aleatorios,100)};
+\end{axis}
+\end{tikzpicture}
+\column{0.46\textwidth}
+\begin{tarjeta}{Experimento}
+Inception sobre CIFAR-10 con etiquetas permutadas al azar llega a 100\,\% de exactitud en entrenamiento.
+\end{tarjeta}
+\begin{tarjeta}{Lectura}
+La capacidad sobra. Lo que generaliza no es la capacidad sino la estructura y los datos.
+\end{tarjeta}
+\end{columns}
+\fuente{Zhang, Bengio, Hardt, Recht y Vinyals, 2017. Understanding deep learning requires rethinking generalization. ICLR}
+\end{frame}
+
+\begin{frame}{Sin sesgo no hay generalización}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{tikzpicture}[scale=0.85]
+  \draw[ldrline,fill=ldrsky] (0,0) ellipse (3.2 and 2);
+  \node[font=\scriptsize\color{ldrgrey},align=center] at (0,1.3) {todas las funciones\\compatibles con los datos};
+  \draw[ldrnavy,fill=white] (-0.6,-0.6) ellipse (1.4 and 0.75);
+  \node[font=\scriptsize\color{ldrnavy}] at (-0.6,-0.35) {sesgo inductivo};
+  \fill[ldrorange] (-0.9,-0.9) circle (2.5pt);
+  \node[font=\scriptsize\color{ldrorange},right] at (-0.8,-0.9) {la solución útil};
+\end{tikzpicture}
+\column{0.46\textwidth}
+\begin{tarjeta}{Mitchell, 1980}
+Un aprendiz sin sesgo no puede clasificar nada que no haya visto. El sesgo es lo que permite generalizar.
+\end{tarjeta}
+\begin{tarjeta}{Wolpert, 1996}
+Promediando sobre todos los problemas posibles, ningún algoritmo supera a otro.
+\end{tarjeta}
+\end{columns}
+\fuente{Mitchell, 1980. The need for biases in learning generalizations. Rutgers CBM-TR-117. Wolpert, 1996. The lack of a priori distinctions between learning algorithms. Neural Computation 8}
+\end{frame}
+
+\begin{frame}{Los sesgos, puestos en una tabla}
+\centering
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Capa} & \textbf{Entidades} & \textbf{Relaciones} & \textbf{Invarianza} \\
+\midrule
+Densa & unidades & todas con todas & ninguna \\
+Convolucional & píxeles & vecindad local & traslación \\
+Recurrente & pasos de tiempo & secuencial & en el tiempo \\
+De grafos & nodos & aristas & permutación de nodos \\
+\bottomrule
+\end{tabular}
+\vspace{5mm}
+\begin{nota}[Marco unificador]
+Bronstein, Bruna, Cohen y Veličković presentan CNN, GNN y Transformers como arquitecturas que respetan las simetrías de los datos.
+\end{nota}
+\fuente{Battaglia et al., 2018. Relational inductive biases, deep learning, and graph networks. arXiv 1806.01261, Tabla 1 (adaptada). Bronstein et al., 2021. Geometric Deep Learning. arXiv 2104.13478}
+\end{frame}
+
+\begin{frame}
+\vspace{1cm}
+\mensaje{Una red densa puede representar casi todo.\\[2mm] Por eso necesita que alguien le diga dónde mirar.}
+\vspace{6mm}
+\centering{\color{ldrgrey}Convolución, recurrencia y atención son tres formas de decírselo.}
+\end{frame}
+
+% =====================================================================
+\seccion{La convolución}{%
+\begin{tikzpicture}[scale=0.55]
+  \draw[white] (0,0) grid (5,5);
+  \fill[white,opacity=0.35] (1,2) rectangle (4,5);
+  \draw[white,very thick] (1,2) rectangle (4,5);
+\end{tikzpicture}}
+
+\begin{frame}{1959. La corteza visual ya tiene estructura}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{tikzpicture}[scale=0.8]
+  \draw[ldrline] (0,0) grid (4,3);
+  \draw[ldrnavy,very thick] (1,1) rectangle (2,2);
+  \draw[ldrorange,very thick] (2.5,0.5) rectangle (3.5,1.5);
+  \node[font=\scriptsize] at (2,-0.5) {campo visual};
+  \node[circle,draw=ldrnavy,fill=ldrsky,minimum size=6mm,inner sep=0] (a) at (5.5,2.2) {};
+  \node[circle,draw=ldrorange,fill=ldrsky,minimum size=6mm,inner sep=0] (b) at (5.5,0.8) {};
+  \draw[-{Stealth},ldrnavy] (2,2)--(a); \draw[-{Stealth},ldrorange] (3.5,1.5)--(b);
+  \node[font=\scriptsize\color{ldrgrey},right=1mm of a] {célula simple};
+  \node[font=\scriptsize\color{ldrgrey},right=1mm of b] {célula simple};
+\end{tikzpicture}
+\column{0.46\textwidth}
+\begin{tarjeta}{Hallazgo en el gato}
+Cada neurona responde a una región pequeña y a una orientación. Células complejas combinan varias simples.
+\end{tarjeta}
+\begin{tarjeta}{1980}
+Fukushima construye el Neocognitron con esa jerarquía. Sin backprop todavía.
+\end{tarjeta}
+\end{columns}
+\fuente{Hubel y Wiesel, 1959 y 1962. J. Physiol. 148 y 160. Fukushima, 1980. Neocognitron. Biological Cybernetics 36}
+\end{frame}
+
+\begin{frame}[fragile]{La convolución codifica dos supuestos}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{tikzpicture}[scale=0.55]
+  \draw[ldrline] (0,0) grid (6,6);
+  \fill[ldrsky] (1,3) rectangle (4,6); \draw[ldrnavy,very thick] (1,3) rectangle (4,6);
+  \draw[ldrnavy,dashed] (2,1) rectangle (5,4);
+  \node[font=\scriptsize] at (3,-0.6) {mismo kernel en todas partes};
+  \draw[-{Stealth},ldrnavy] (6.5,3)--(7.5,3);
+  \draw[ldrline] (8,1) grid (12,5);
+  \fill[ldrnavy] (8,4) rectangle (9,5);
+  \draw[ldrnavy,dashed] (9,2) rectangle (10,3);
+\end{tikzpicture}
+\column{0.47\textwidth}
+\begin{tarjeta}{Localidad y equivarianza}
+Un píxel se relaciona con sus vecinos. Un borde es un borde esté donde esté.
+\end{tarjeta}
+\begin{codigo}
+import numpy as np
+def conv2d(img, k):
+    H, W = img.shape; kh, kw = k.shape
+    out = np.zeros((H-kh+1, W-kw+1))
+    for i in range(out.shape[0]):
+        for j in range(out.shape[1]):
+            out[i, j] = (img[i:i+kh, j:j+kw] * k).sum()
+    return out
+
+sobel = np.array([[-1,0,1],[-2,0,2],[-1,0,1]])
+\end{codigo}
+\end{columns}
+\fuente{LeCun, Bottou, Bengio y Haffner, 1998. Gradient-based learning applied to document recognition. Proc. IEEE 86}
+\end{frame}
+
+\begin{frame}{1998. LeNet-5 contra la capa densa}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=11cm,height=4.4cm,xbar,bar width=6mm,xmode=log,xlabel={\scriptsize parámetros (escala log)},symbolic y coords={{densa 1000 ocultas},{LeNet-5 completa},{un mapa 5$\times$5}},ytick=data,y tick label style={font=\scriptsize},x tick label style={font=\scriptsize},point meta=rawx,nodes near coords={\pgfmathprintnumber[fixed,precision=0]{\pgfplotspointmeta}},every node near coord/.append style={font=\scriptsize},enlarge y limits=0.3,xmin=10]
+\addplot[fill=ldrnavy,draw=none] coordinates {(26,{un mapa 5$\times$5}) (60000,{LeNet-5 completa}) (1034000,{densa 1000 ocultas})};
+\end{axis}
+\end{tikzpicture}
+\begin{tarjeta}{Resultado en MNIST}
+LeNet-5 con unos 60 000 parámetros entrenables alcanza 0,95\,\% de error de prueba. Con distorsiones 0,8\,\%.
+\end{tarjeta}
+\fuente{LeCun et al., 1998. Sección II.B y Tabla de resultados. Entrada 32$\times$32, 1000 ocultas, 10 salidas para la densa}
+\end{frame}
+
+\begin{frame}{2012. El salto de ImageNet}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=12cm,height=5.6cm,ylabel={\scriptsize error top-5 (\%)},xlabel={},symbolic x coords={2010,2011,2012 AlexNet,2013 ZFNet,2014 VGG,2014 GoogLeNet,2015 ResNet,humano},xtick=data,x tick label style={font=\scriptsize,rotate=20,anchor=east},y tick label style={font=\scriptsize},ymin=0,ymax=32,ybar,bar width=7mm,nodes near coords,every node near coord/.append style={font=\scriptsize}]
+\addplot[fill=ldrnavy,draw=none] coordinates {(2010,28.2) (2011,25.8) (2012 AlexNet,16.4) (2013 ZFNet,11.7) (2014 VGG,7.3) (2014 GoogLeNet,6.7) (2015 ResNet,3.57) (humano,5.1)};
+\end{axis}
+\end{tikzpicture}
+\fuente{He, Zhang, Ren y Sun, 2016. Deep residual learning. CVPR, Tabla 5. Krizhevsky et al., 2012. NeurIPS. Russakovsky et al., 2015. IJCV (error humano 5,1\,\%)}
+\end{frame}
+
+\begin{frame}{2015. La conexión residual}
+\begin{columns}[T]
+\column{0.45\textwidth}
+\begin{tikzpicture}[node distance=7mm,every node/.style={font=\small}]
+  \node (x) {$x$};
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=22mm,below=of x] (f) {$F(x)$};
+  \node[circle,draw=ldrnavy,inner sep=1pt,below=of f] (p) {$+$};
+  \node[below=of p] (y) {$x+F(x)$};
+  \draw[-{Stealth},ldrnavy] (x)--(f); \draw[-{Stealth},ldrnavy] (f)--(p); \draw[-{Stealth},ldrnavy] (p)--(y);
+  \draw[-{Stealth},ldrorange,thick] (x.east) -- ++(1.6,0) |- (p.east);
+\end{tikzpicture}
+\column{0.52\textwidth}
+\begin{tarjeta}{El problema}
+Redes planas de 56 capas tienen más error de entrenamiento que las de 20. No es sobreajuste, es optimización.
+\end{tarjeta}
+\begin{tarjeta}{La solución}
+Aprender la diferencia. 152 capas y 3,57\,\% top-5 en ImageNet. Todo bloque Transformer usa esta misma suma.
+\end{tarjeta}
+\end{columns}
+\fuente{He, Zhang, Ren y Sun, 2016. Deep residual learning for image recognition. CVPR, Figuras 1 y 2}
+\end{frame}
+
+% =====================================================================
+\seccion{Secuencias}{%
+\begin{tikzpicture}[scale=0.7]
+  \foreach \i in {0,1,2,3}{\node[draw=white,thick,minimum size=7mm,inner sep=0] (h\i) at (\i*1.4,0) {};}
+  \foreach \i [evaluate=\i as \j using int(\i+1)] in {0,1,2}\draw[-{Stealth},white] (h\i)--(h\j);
+\end{tikzpicture}}
+
+\begin{frame}[fragile]{1990. Una red con memoria}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{tikzpicture}[scale=0.9,every node/.style={font=\small}]
+  \foreach \i in {0,1,2,3}{
+    \node[draw=ldrnavy,fill=ldrsky,minimum size=8mm,inner sep=0] (h\i) at (\i*1.5,0) {$h_\i$};
+    \node (x\i) at (\i*1.5,-1.3) {$x_\i$}; \draw[-{Stealth},ldrnavy] (x\i)--(h\i);
+    \node (y\i) at (\i*1.5,1.3) {$y_\i$}; \draw[-{Stealth},ldrnavy] (h\i)--(y\i);}
+  \foreach \i [evaluate=\i as \j using int(\i+1)] in {0,1,2}\draw[-{Stealth},ldrorange,thick] (h\i)--(h\j);
+\end{tikzpicture}
+\[ h_t=\tanh(W_h h_{t-1}+W_x x_t+b) \]
+\column{0.46\textwidth}
+\begin{codigo}
+def rnn(xs, Wh, Wx, b):
+    h = np.zeros(Wh.shape[0])
+    hs = []
+    for x in xs:
+        h = np.tanh(Wh @ h + Wx @ x + b)
+        hs.append(h)
+    return hs
+\end{codigo}
+\begin{tarjeta}{Supuesto codificado}
+Los mismos pesos en cada paso. El orden importa.
+\end{tarjeta}
+\end{columns}
+\fuente{Elman, 1990. Finding structure in time. Cognitive Science 14}
+\end{frame}
+
+\begin{frame}{1994. El gradiente se desvanece}
+\begin{columns}[T]
+\column{0.55\textwidth}
+\begin{tikzpicture}
+\begin{axis}[width=8cm,height=5cm,ymode=log,xlabel={\scriptsize pasos hacia atrás},ylabel={\scriptsize $\|\partial h_T/\partial h_{T-k}\|$},domain=0:40,samples=41,x tick label style={font=\scriptsize},y tick label style={font=\scriptsize},legend style={draw=none,font=\scriptsize}]
+\addplot[ldrnavy,thick] {0.8^x}; \addlegendentry{$\|W_h\|<1$}
+\addplot[ldrorange,thick] {1.2^x}; \addlegendentry{$\|W_h\|>1$}
+\end{axis}
+\end{tikzpicture}
+\column{0.42\textwidth}
+\[ \frac{\partial h_T}{\partial h_{T-k}}=\prod_{i=1}^{k}\frac{\partial h_{T-i+1}}{\partial h_{T-i}} \]
+\begin{tarjeta}{Producto de $k$ matrices}
+Se va a cero o a infinito. Dependencias largas no se aprenden.
+\end{tarjeta}
+\end{columns}
+\fuente{Bengio, Simard y Frasconi, 1994. Learning long-term dependencies with gradient descent is difficult. IEEE TNN 5. Hochreiter, 1991. Tesis, TU München}
+\end{frame}
+
+\begin{frame}{1997. LSTM. Una autopista para el gradiente}
+\begin{columns}[T]
+\column{0.55\textwidth}
+\begin{tikzpicture}[scale=0.9,every node/.style={font=\small}]
+  \draw[ldrorange,very thick,-{Stealth}] (0,2)--(7,2) node[right] {$c_t$};
+  \node[left] at (0,2) {$c_{t-1}$};
+  \node[circle,draw=ldrnavy,fill=white,inner sep=1pt] (m) at (2,2) {$\times$};
+  \node[circle,draw=ldrnavy,fill=white,inner sep=1pt] (p) at (4.5,2) {$+$};
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=9mm] (f) at (2,0.6) {$f_t$};
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=9mm] (i) at (4.5,0.6) {$i_t\,\tilde c_t$};
+  \draw[-{Stealth},ldrnavy] (f)--(m); \draw[-{Stealth},ldrnavy] (i)--(p);
+  \node[font=\scriptsize\color{ldrgrey}] at (2,-0.1) {olvidar}; \node[font=\scriptsize\color{ldrgrey}] at (4.5,-0.1) {escribir};
+\end{tikzpicture}
+\[ c_t=f_t\odot c_{t-1}+i_t\odot\tilde c_t \]
+\column{0.42\textwidth}
+\begin{tarjeta}{La idea}
+Una celda con suma en vez de producto. El gradiente puede pasar sin multiplicarse.
+\end{tarjeta}
+\modelos{xLSTM 7B, 2025, recupera la idea con puertas exponenciales}
+\end{columns}
+\fuente{Hochreiter y Schmidhuber, 1997. Long short-term memory. Neural Computation 9. Beck et al., 2024. xLSTM. NeurIPS. Ficha en la galería de Raschka}
+\end{frame}
+
+\begin{frame}{2013. Las palabras como vectores}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{tikzpicture}[scale=0.9]
+  \draw[ldrline,->] (0,0)--(4.5,0); \draw[ldrline,->] (0,0)--(0,3.5);
+  \coordinate (rey) at (1,1); \coordinate (reina) at (1.6,2.6); \coordinate (hombre) at (3,0.6); \coordinate (mujer) at (3.6,2.2);
+  \foreach \p/\t/\d in {rey/rey/below,reina/reina/above,hombre/hombre/below,mujer/mujer/above}{\fill[ldrnavy] (\p) circle (2.5pt); \node[\d,font=\scriptsize] at (\p) {\t};}
+  \draw[-{Stealth},ldrorange,thick] (rey)--(reina); \draw[-{Stealth},ldrorange,thick] (hombre)--(mujer);
+\end{tikzpicture}
+\column{0.46\textwidth}
+\begin{tarjeta}{word2vec}
+Predecir el contexto de una palabra produce vectores donde las direcciones significan algo.
+\end{tarjeta}
+\begin{tarjeta}{Lo que hereda el LLM}
+La primera capa de todo modelo de lenguaje sigue siendo una tabla de vectores por token.
+\end{tarjeta}
+\end{columns}
+\fuente{Mikolov, Chen, Corrado y Dean, 2013. Efficient estimation of word representations in vector space. ICLR Workshop}
+\end{frame}
+
+\begin{frame}{2014. Traducir con un cuello de botella}
+\centering
+\begin{tikzpicture}[scale=0.9,every node/.style={font=\small}]
+  \foreach \i/\w in {0/el,1/gato,2/negro}{\node[draw=ldrnavy,fill=ldrsky,minimum size=8mm,inner sep=0] (e\i) at (\i*1.3,0) {}; \node[below,font=\scriptsize] at (e\i.south) {\w};}
+  \draw[-{Stealth},ldrnavy] (e0)--(e1); \draw[-{Stealth},ldrnavy] (e1)--(e2);
+  \node[draw=ldrorange,very thick,fill=white,minimum size=8mm,inner sep=0] (v) at (4.2,0) {$v$};
+  \draw[-{Stealth},ldrnavy] (e2)--(v);
+  \foreach \i/\w in {0/the,1/black,2/cat}{\node[draw=ldrnavy,fill=ldrsky,minimum size=8mm,inner sep=0] (d\i) at (5.8+\i*1.3,0) {}; \node[below,font=\scriptsize] at (d\i.south) {\w};}
+  \draw[-{Stealth},ldrnavy] (v)--(d0); \draw[-{Stealth},ldrnavy] (d0)--(d1); \draw[-{Stealth},ldrnavy] (d1)--(d2);
+  \node[font=\scriptsize\color{ldrorange}] at (4.2,0.9) {toda la frase en un vector fijo};
+\end{tikzpicture}
+\vspace{4mm}
+\begin{tarjeta}{Dato}
+seq2seq con LSTM alcanza 34,8 BLEU en inglés a francés WMT'14. La calidad cae con frases largas.
+\end{tarjeta}
+\fuente{Sutskever, Vinyals y Le, 2014. Sequence to sequence learning with neural networks. NeurIPS}
+\end{frame}
+
+\begin{frame}[fragile]{2014. Atención. Mirar donde haga falta}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{tikzpicture}[scale=0.9,every node/.style={font=\small}]
+  \foreach \i/\w in {0/el,1/gato,2/negro}{\node[draw=ldrnavy,fill=ldrsky,minimum size=8mm,inner sep=0] (e\i) at (\i*1.3,0) {}; \node[below,font=\scriptsize] at (e\i.south) {\w};}
+  \node[draw=ldrnavy,fill=ldrsky,minimum size=8mm,inner sep=0] (d) at (1.3,2.2) {}; \node[above,font=\scriptsize] at (d.north) {black};
+  \draw[-{Stealth},ldrorange,line width=0.4pt] (e0)--(d) node[midway,left,font=\tiny] {0,1};
+  \draw[-{Stealth},ldrorange,line width=0.8pt] (e1)--(d) node[midway,left,font=\tiny] {0,2};
+  \draw[-{Stealth},ldrorange,line width=2.2pt] (e2)--(d) node[midway,right,font=\tiny] {0,7};
+\end{tikzpicture}
+\[ \alpha_{tj}=\frac{\exp(e_{tj})}{\sum_k\exp(e_{tk})}\qquad c_t=\sum_j\alpha_{tj}h_j \]
+\column{0.47\textwidth}
+\begin{codigo}
+def atencion(q, H):
+    # q: estado del decoder, H: estados del encoder
+    e = H @ q
+    a = np.exp(e - e.max()); a /= a.sum()
+    return a @ H, a
+\end{codigo}
+\begin{tarjeta}{Supuesto codificado}
+La relevancia depende del contenido, no de la posición. Un promedio ponderado que la red aprende.
+\end{tarjeta}
+\end{columns}
+\fuente{Bahdanau, Cho y Bengio, 2015. Neural machine translation by jointly learning to align and translate. ICLR}
+\end{frame}
+
+\begin{frame}{2017. Quitar la recurrencia}
+\begin{columns}[T]
+\column{0.42\textwidth}
+\begin{tikzpicture}[node distance=5mm,every node/.style={font=\small}]
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=30mm,minimum height=7mm] (a) {atención multi-cabeza};
+  \node[circle,draw=ldrnavy,inner sep=1pt,above=of a] (p1) {$+$};
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=30mm,minimum height=7mm,above=of p1] (f) {feed-forward};
+  \node[circle,draw=ldrnavy,inner sep=1pt,above=of f] (p2) {$+$};
+  \draw[-{Stealth},ldrnavy] (a)--(p1); \draw[-{Stealth},ldrnavy] (p1)--(f); \draw[-{Stealth},ldrnavy] (f)--(p2);
+  \draw[-{Stealth},ldrorange] (a.south) ++(0,-3mm) -- ++(2.1,0) |- (p1.east);
+  \draw[-{Stealth},ldrorange] (p1.north) ++(0,1.5mm) -- ++(2.1,0) |- (p2.east);
+  \node[below=2mm of a,font=\scriptsize\color{ldrgrey}] {$\times N$ bloques};
+\end{tikzpicture}
+\column{0.55\textwidth}
+\begin{tarjeta}{Resultados del paper}
+28,4 BLEU en inglés a alemán y 41,8 en inglés a francés. Entrenado 3,5 días en 8 GPUs P100.
+\end{tarjeta}
+\begin{tarjeta}{Lo que cambia}
+Cada token mira a todos a la vez. Sin recurrencia todo el entrenamiento se paraleliza. La posición hay que inyectarla.
+\end{tarjeta}
+\modelos{GPT-2 XL, 2019, 48 capas MHA con posición absoluta aprendida}
+\end{columns}
+\fuente{Vaswani et al., 2017. Attention is all you need. NeurIPS. Radford et al., 2019. Language models are unsupervised multitask learners. Ficha GPT-2 XL en la galería de Raschka}
+\end{frame}
+
+% =====================================================================
+\seccion{El mensaje}{%
+\begin{tikzpicture}[scale=0.8]
+  \draw[white,thick] (0,0) -- (1.5,2.5) -- (3,0);
+  \draw[white,thick,dashed] (0.75,1.25) -- (2.25,1.25);
+\end{tikzpicture}}
+
+\begin{frame}{Tres sesgos, tres ideas sobre los datos}
+\centering
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Estructura} & \textbf{Qué asume} & \textbf{Qué ahorra} \\
+\midrule
+Convolución & lo cercano importa, da igual dónde & pesos por posición \\
+Recurrencia & el pasado resume al presente & longitud variable \\
+Atención & lo relevante depende del contenido & la distancia \\
+\bottomrule
+\end{tabular}
+\vspace{6mm}
+\begin{nota}[Síntesis]
+Cada estructura restringe lo que la red puede mirar. Esa restricción es información sobre los datos.
+\end{nota}
+\fuente{Síntesis propia a partir de LeCun et al. 1998, Elman 1990 y Vaswani et al. 2017}
+\end{frame}
+
+\begin{frame}{La prueba con imágenes}
+\begin{columns}[T]
+\column{0.55\textwidth}
+\begin{tikzpicture}
+\begin{axis}[width=8cm,height=5.4cm,xlabel={\scriptsize imágenes de preentrenamiento},ylabel={\scriptsize top-1 ImageNet (\%)},xmode=log,x tick label style={font=\scriptsize},y tick label style={font=\scriptsize},legend style={draw=none,font=\scriptsize,at={(0.98,0.05)},anchor=south east},ymin=60,ymax=90]
+\addplot[ldrorange,thick,mark=*] coordinates {(1.3e6,77.9) (1.4e7,84.0) (3e8,87.8)}; \addlegendentry{ViT-L/16}
+\addplot[ldrnavy,thick,mark=square*] coordinates {(1.3e6,80.5) (1.4e7,84.5) (3e8,87.5)}; \addlegendentry{ResNet (BiT)}
+\end{axis}
+\end{tikzpicture}
+\column{0.42\textwidth}
+\begin{tarjeta}{Lo que observan}
+Con solo ImageNet el Transformer queda por debajo de la ResNet. Con 300 M de imágenes la supera.
+\end{tarjeta}
+\begin{tarjeta}{Lectura}
+El sesgo de la convolución compensa la falta de datos. Con datos de sobra el sesgo estorba.
+\end{tarjeta}
+\end{columns}
+\fuente{Dosovitskiy et al., 2021. An image is worth 16$\times$16 words. ICLR, Figura 3 (valores leídos de la figura, aproximados)}
+\end{frame}
+
+\begin{frame}{La lección amarga y su letra pequeña}
+\begin{columns}[T]
+\column{0.48\textwidth}
+\begin{tarjeta}{Sutton, 2019}
+Los métodos generales que escalan con cómputo terminan ganando a los que incorporan conocimiento humano.
+\end{tarjeta}
+\column{0.48\textwidth}
+\begin{tarjeta}{La letra pequeña}
+El Transformer también es un sesgo. Residuales, normalización, atención y posición son decisiones de diseño medidas una por una.
+\end{tarjeta}
+\end{columns}
+\vspace{4mm}
+\mensaje{Las próximas cinco clases son exactamente esas decisiones}
+\fuente{Sutton, 2019. The bitter lesson. incompleteideas.net}
+\end{frame}
+
+\begin{frame}{Para correr en casa}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{tarjeta}{Código de la clase}
+\texttt{codigo/01\_perceptron.py}\\
+\texttt{codigo/01\_micrograd.py}\\
+\texttt{codigo/01\_conv.py}\\
+\texttt{codigo/01\_rnn\_atencion.py}
+\end{tarjeta}
+\column{0.46\textwidth}
+\begin{tarjeta}{Modelos locales}
+GPT-2 XL, 1,5 B, cabe en 6 GB\\
+xLSTM 7B, heredero del LSTM
+\end{tarjeta}
+\begin{tarjeta}{Ver y leer}
+Karpathy, Zero to Hero, videos 1 a 3\\
+Battaglia et al. 2018, Bronstein et al. 2021
+\end{tarjeta}
+\end{columns}
+\fuente{Tamaños según la LLM Architecture Gallery de Sebastian Raschka}
+\end{frame}
+
+\gracias
+\end{document}

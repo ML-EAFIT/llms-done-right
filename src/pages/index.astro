@@ -1,0 +1,221 @@
+---
+import Enlace from '@/components/Enlace.astro';
+import Pie from '@/components/Pie.astro';
+import Post from '@/components/Post.astro';
+import { CLASES } from '@/data/clases';
+import { CURSO, FUENTES, GALERIA_RASCHKA } from '@/data/curso';
+import Curso from '@/layouts/Curso.astro';
+import { url } from '@/lib/url';
+---
+
+<Curso title="LLMs Done Right" description={CURSO.description}>
+	<header class="banner ciudad">
+		<canvas
+			class="bg"
+			id="ciudad"
+			aria-label="Ciudad 3D de 138 arquitecturas. Arrastra para girar, clic en una torre para abrirla"
+		></canvas>
+		<span class="pista">la ciudad de los LLM. arrastra y haz clic</span>
+		<div class="banner-inner">
+			<h1>
+				LLMs
+				<br />
+				Done Right
+			</h1>
+		</div>
+	</header>
+
+	<section class="sobre" aria-label="Sobre el curso">
+		<div class="sobre-texto">
+			<p class="sobre-lead">
+				Un seminario para entrar en el mundo de los modelos de lenguaje, que cambia cada semana. En estas clases
+				verás los fundamentos para construir un modelo de lenguaje desde cero y las claves para entender los de hoy.
+			</p>
+			<dl class="ficha">
+				<dt>Requisitos</dt>
+				<dd>Conocimientos básicos de machine learning</dd>
+			</dl>
+		</div>
+		<div class="sobre-anim">
+			<canvas data-anim="siguiente" aria-hidden="true"></canvas>
+		</div>
+		<div class="sobre-pie">
+			<div class="bases">
+				<span class="bases-label">Se apoya en</span>
+				<ul>
+					{FUENTES.map((f) => (
+						<li>
+							<Enlace class="bases-chip" href={f.href}>
+								{f.corto}
+							</Enlace>
+						</li>
+					))}
+				</ul>
+				<a class="bases-todo" href={url('bibliografia/')}>Bibliografía completa</a>
+			</div>
+		</div>
+	</section>
+
+	<div class="grid single">
+		<main class="feed">
+			<Post titulo="Clases" id="clases">
+				<div class="clases">
+					{CLASES.map((c) => (
+						<a class="clase" href={url(`clases/${c.num}/`)}>
+							<div class="clase-media">
+								<canvas data-anim={c.anim} aria-hidden="true" />
+								<span class="num">{c.num}</span>
+							</div>
+							<div class="clase-body">
+								<h3 class="clase-name">{c.nombre}</h3>
+								<p class="clase-desc">{c.resumen}</p>
+								<div class="tags">
+									{c.etiquetas.map((t) => (
+										<span class="tag">{t}</span>
+									))}
+								</div>
+							</div>
+						</a>
+					))}
+				</div>
+			</Post>
+		</main>
+	</div>
+
+	<Pie>
+		Datos de modelos de <Enlace href={GALERIA_RASCHKA}>Sebastian Raschka</Enlace>
+	</Pie>
+</Curso>
+
+<script>
+	import { montarCiudad } from '@/scripts/portada';
+
+	montarCiudad();
+</script>
+
+<style>
+	.sobre {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		margin: 0.6rem 0 1rem;
+		background: var(--card);
+		border: 1px solid var(--line);
+		border-radius: var(--r);
+		box-shadow: var(--sh);
+		overflow: hidden;
+	}
+	.sobre-texto {
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		gap: 1.1rem;
+		padding: 1.6rem;
+	}
+	.sobre-lead {
+		font-size: 1.12rem;
+		line-height: 1.7;
+		color: var(--text);
+	}
+	.sobre-anim {
+		position: relative;
+		min-height: 270px;
+		background: var(--ink);
+	}
+	.sobre-anim canvas {
+		position: absolute;
+		inset: 0;
+		display: block;
+		width: 100%;
+		height: 100%;
+	}
+	.sobre-pie {
+		grid-column: 1 / -1;
+		border-top: 1px solid var(--line);
+		background: var(--paper);
+	}
+	.ficha {
+		margin: 0;
+		padding-top: 1rem;
+		border-top: 1px solid var(--line);
+	}
+	.ficha dt {
+		font-family: var(--mono);
+		font-size: var(--fs-label);
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		color: var(--muted);
+		margin-bottom: 0.3rem;
+	}
+	.ficha dd {
+		margin: 0;
+		font-size: 0.88rem;
+		line-height: 1.45;
+		color: var(--text);
+	}
+	.bases {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.6rem 0.9rem;
+		padding: 0.7rem 1.6rem;
+	}
+	.bases-label {
+		font-family: var(--mono);
+		font-size: var(--fs-label);
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		color: var(--muted);
+	}
+	.bases ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.bases :global(.bases-chip) {
+		display: inline-block;
+		font-family: var(--mono);
+		font-size: var(--fs-label);
+		text-decoration: none;
+		color: var(--text-2);
+		background: var(--card);
+		border: 1px solid var(--line);
+		border-radius: 999px;
+		padding: 0.2rem 0.65rem;
+		transition: border-color 0.2s, color 0.2s;
+	}
+	.bases :global(.bases-chip:hover) {
+		border-color: var(--navy);
+		color: var(--navy);
+	}
+	.bases-todo {
+		margin-left: auto;
+		font-size: var(--fs-meta);
+		font-weight: 500;
+		color: var(--navy);
+		text-underline-offset: 3px;
+	}
+	@media (max-width: 860px) {
+		.sobre {
+			grid-template-columns: 1fr;
+		}
+		.sobre-anim {
+			min-height: 250px;
+			order: -1;
+		}
+		.sobre-texto {
+			padding: 1.2rem;
+		}
+		.sobre-lead {
+			font-size: 1.02rem;
+		}
+		.bases {
+			padding: 0.7rem 1.2rem;
+		}
+		.bases-todo {
+			margin-left: 0;
+		}
+	}
+</style>

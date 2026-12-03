@@ -1,0 +1,20 @@
+---
+// Barra con las seis clases. Marca la actual con aria-current.
+import { CLASES, type Clase } from '@/data/clases';
+import { url } from '@/lib/url';
+
+interface Props {
+	actual?: Clase['num'];
+}
+
+const { actual } = Astro.props;
+---
+
+<nav class="clases-nav" aria-label="Clases">
+	{CLASES.map((c) => (
+		<a href={url(`clases/${c.num}/`)} aria-current={c.num === actual ? 'page' : undefined}>
+			<span>{c.num}</span>
+			{c.corto}
+		</a>
+	))}
+</nav>

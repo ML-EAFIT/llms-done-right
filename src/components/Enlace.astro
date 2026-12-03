@@ -1,0 +1,23 @@
+---
+// Un enlace del curso. Los externos abren en otra pestaña, los internos pasan por url().
+import { esExterno, url } from '@/lib/url';
+
+interface Props {
+	href: string;
+	class?: string;
+	title?: string;
+}
+
+const { href, class: clase, title } = Astro.props;
+const externo = esExterno(href);
+---
+
+<a
+	class={clase}
+	href={url(href)}
+	title={title}
+	target={externo ? '_blank' : undefined}
+	rel={externo ? 'noopener' : undefined}
+>
+	<slot />
+</a>

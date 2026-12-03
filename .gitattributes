@@ -1,0 +1,6 @@
+# Los scripts de bash necesitan LF (si no, bash falla en Windows)
+*.sh text eol=lf
+
+# Binarios. Git no los compara ni los cambia
+*.pdf binary
+*.png binary

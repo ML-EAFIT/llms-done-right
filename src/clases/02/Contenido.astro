@@ -1,0 +1,128 @@
+---
+// Texto de la clase 2. Cada sección es un tema con su cita. Los enlaces internos pasan por url().
+import Modelos from '@/components/Modelos.astro';
+import { url } from '@/lib/url';
+---
+
+<section class="seccion">
+  <h3><small>01</small>Tokens y vectores</h3>
+  <p>El modelo nunca ve letras. Ve enteros de un vocabulario construido fusionando los pares de símbolos más frecuentes, el algoritmo BPE que Sennrich, Haddow y Birch adaptaron a la traducción automática. GPT-2 lo aplica sobre bytes para que ningún texto quede fuera del vocabulario. 256 bytes, 50 000 fusiones y un token especial dan 50 257 <a href="#ref-1">[1]</a> <a href="#ref-2">[2]</a>.</p>
+<pre class="codigo"><span class="k">def</span> paso_bpe(palabras):
+    pares = Counter()
+    <span class="k">for</span> w <span class="k">in</span> palabras:
+        <span class="k">for</span> a, b <span class="k">in</span> zip(w, w[1:]):
+  pares[(a, b)] += 1
+    a, b = max(pares, key=pares.get)
+    <span class="k">return</span> (a, b), fusionar(palabras, (a, b))</pre>
+  <a class="codigo-link" href={url('codigo/02_bpe.py')}>codigo/02_bpe.py</a>
+  <p>El tamaño del vocabulario es un intercambio. Un vocabulario grande acorta las secuencias y cubre mejor muchos idiomas, pero engorda la matriz de embeddings. GPT-2 usa 50 257 tokens, Llama 3 usa 128 256, Qwen3 usa 151 936 y Gemma 3 usa 262 144 <a href="#ref-3">[3]</a> <a href="#ref-4">[4]</a> <a href="#ref-5">[5]</a>. Cada id elige una fila de la matriz de embeddings. Atar esa matriz con la de salida, como propusieron Press y Wolf, ahorra una matriz de vocabulario por dimensión y suele mejorar la perplejidad <a href="#ref-6">[6]</a>.</p>
+  <Modelos slugs={['gpt-2-xl-1-5b', 'qwen3-0-6b', 'gemma-3-270m']} />
+  <p class="cita">En Qwen3 0.6B y Gemma 3 270M el vocabulario es una fracción enorme del modelo. Fichas de la galería de Raschka.</p>
+</section>
+
+<section class="seccion">
+  <h3><small>02</small>Atención y la cache KV</h3>
+  <p>Cada token construye una consulta, la compara con las claves de los tokens anteriores y promedia sus valores. Se divide por la raíz de la dimensión de cabeza porque la varianza de un producto escalar de vectores con varianza unidad crece con la dimensión. Con 64 dimensiones la desviación es 8 y sin escalar el softmax satura. La máscara causal pone menos infinito en el futuro, de modo que el peso es exactamente cero y un solo paso de entrenamiento produce una predicción por posición <a href="#ref-7">[7]</a>.</p>
+<pre class="codigo"><span class="k">def</span> atencion(Q, K, V):
+    T = Q.shape[0]
+    M = np.triu(np.full((T, T), -np.inf), 1)   <span class="c"># máscara causal</span>
+    s = Q @ K.T / np.sqrt(Q.shape[-1]) + M
+    <span class="k">return</span> softmax(s) @ V</pre>
+  <p>El problema aparece al generar. En cada paso hay que releer todas las claves y valores guardados para hacer muy pocas multiplicaciones, y la GPU espera a la memoria. Shazeer propuso en 2019 usar una sola cabeza de claves y valores, MQA, con una pequeña pérdida de calidad y una decodificación mucho más rápida <a href="#ref-8">[8]</a>. Ainslie y colaboradores encontraron el punto medio, GQA, donde grupos de consultas comparten una cabeza KV. Con 8 grupos igualan la calidad de MHA a casi la velocidad de MQA en T5-XXL <a href="#ref-9">[9]</a>. DeepSeek V2 fue más lejos con MLA, que proyecta a un vector latente pequeño antes de guardar y reconstruye las claves y valores al usarlos. Reportan una cache 93,3 por ciento menor que su modelo denso de 67 B <a href="#ref-10">[10]</a>.</p>
+  <div class="dato"><span class="n">2 L h<sub>kv</sub> d<sub>k</sub></span><span class="t">valores guardados por token en la cache KV. Llama 3 8B con 32 capas, 8 cabezas KV y dimensión 128 ocupa 128 KiB por token en bf16. OLMo 2 7B con MHA ocupa 512.</span></div>
+  <a class="codigo-link" href={url('codigo/02_atencion.py')}>codigo/02_atencion.py</a>
+  <Modelos slugs={['llama-3-8b', 'olmo-2-7b', 'mistral-small-3-1-24b', 'deepseek-v3', 'kimi-k2']} />
+  <p class="cita">El tamaño del modelo no predice la cache. DeepSeek V3 con 671 B guarda menos por token que Llama 3 8B. Valores de las fichas de la galería de Raschka.</p>
+</section>
+
+<section class="seccion">
+  <h3><small>03</small>Posición</h3>
+  <p>La atención trata su entrada como un conjunto. El Transformer original suma senos y cosenos de frecuencias distintas al embedding. GPT-2 aprende un vector por posición hasta 1024, y más allá de ahí no existe nada <a href="#ref-7">[7]</a> <a href="#ref-2">[2]</a>. Su y colaboradores propusieron rotar cada par de dimensiones de la consulta y la clave un ángulo proporcional a la posición. Las rotaciones se componen, así que la puntuación entre dos tokens depende solo de su distancia <a href="#ref-11">[11]</a>.</p>
+<pre class="codigo"><span class="k">def</span> rope(x, pos, base=10000.0):
+    d = x.shape[-1]
+    theta = base ** (-np.arange(0, d, 2) / d)
+    ang = pos[:, None] * theta[None, :]
+    c, s = np.cos(ang), np.sin(ang)
+    x1, x2 = x[:, 0::2], x[:, 1::2]
+    out = np.empty_like(x)
+    out[:, 0::2] = x1 * c - x2 * s
+    out[:, 1::2] = x1 * s + x2 * c
+    <span class="k">return</span> out</pre>
+  <a class="codigo-link" href={url('codigo/02_rope.py')}>codigo/02_rope.py</a>
+  <p>Los pares de alta frecuencia distinguen vecinos y los de baja frecuencia casi no rotan. Llama 3 sube la base de 10 000 a 500 000 para llegar a 8 192 tokens y después a 128 K <a href="#ref-4">[4]</a>. Kazemnejad y colaboradores mostraron que un decodificador causal puede inferir posiciones sin que se las den, porque la máscara rompe la simetría. SmolLM3 quita RoPE en una de cada cuatro capas y Llama 4 usa NoPE en las capas de atención global <a href="#ref-12">[12]</a>.</p>
+  <Modelos slugs={['smollm3-3b', 'llama-4-maverick']} />
+</section>
+
+<section class="seccion">
+  <h3><small>04</small>Normalización</h3>
+  <p>Xiong y colaboradores midieron que con la norma después de la suma residual, el diseño de 2017, el gradiente de la última capa crece con la profundidad y hace falta calentar el paso de aprendizaje. Con la norma antes del sublayer el gradiente está acotado desde el inicio, y por eso casi todos los modelos usan pre-norm <a href="#ref-13">[13]</a>. OLMo 2 pone la norma después del sublayer pero fuera del camino residual, una tercera variante <a href="#ref-14">[14]</a>.</p>
+  <p>RMSNorm quita la media y el sesgo de LayerNorm. Zhang y Sennrich reportan entre 7 y 64 por ciento menos tiempo de ejecución con la misma calidad. Son pocos FLOPs, pero la norma mueve datos y en GPU el tiempo lo manda la memoria, un tema de la clase 5 <a href="#ref-15">[15]</a>. Normalizar también las consultas y claves, QK-norm, evita que los logits de atención crezcan sin límite. OLMo 2 lo combina con la norma fuera del residual y reporta entrenamientos sin picos a 7 B y 13 B <a href="#ref-16">[16]</a> <a href="#ref-14">[14]</a>.</p>
+<pre class="codigo"><span class="k">def</span> rmsnorm(x, g, eps=1e-6):
+    <span class="k">return</span> x / np.sqrt((x * x).mean(-1, keepdims=True) + eps) * g</pre>
+  <Modelos slugs={['olmo-2-7b', 'olmo-3-7b', 'qwen3-8b', 'gemma-3-27b']} />
+</section>
+
+<section class="seccion">
+  <h3><small>05</small>Feed-forward y mixture of experts</h3>
+  <p>Dos tercios de los parámetros de un bloque están en el feed-forward. Shazeer comparó variantes con compuerta sobre T5 con el mismo número de parámetros y SwiGLU dio mejor perplejidad y mejores resultados en GLUE. Como usa tres matrices en vez de dos, la dimensión oculta baja a dos tercios de cuatro veces la dimensión del modelo. Llama 3 8B usa 14 336 en vez de 16 384 <a href="#ref-17">[17]</a> <a href="#ref-4">[4]</a>.</p>
+<pre class="codigo"><span class="k">def</span> swiglu(x, Wg, Wu, Wd):
+    <span class="k">return</span> (silu(x @ Wg) * (x @ Wu)) @ Wd</pre>
+  <p>Un mixture of experts sustituye ese feed-forward por muchos, y un router elige unos pocos por token. Los parámetros crecen y los FLOPs por token no. Switch Transformer, con top-1, alcanzó la calidad de T5-Base hasta 7 veces más rápido con el mismo cómputo por token <a href="#ref-18">[18]</a> <a href="#ref-19">[19]</a>. DeepSeekMoE partió cada experto en varios pequeños, activó más y añadió un experto compartido siempre encendido. DeepSeek V3 usa 256 expertos enrutados, 8 activos y 1 compartido, y balancea la carga con un sesgo por experto ajustado en línea en vez de una pérdida auxiliar <a href="#ref-20">[20]</a> <a href="#ref-21">[21]</a>.</p>
+<pre class="codigo"><span class="k">def</span> enrutador_topk(x, W_r, k):
+    logits = x @ W_r
+    idx = np.argsort(-logits, axis=-1)[:, :k]
+    p = np.take_along_axis(logits, idx, -1)
+    p = np.exp(p - p.max(-1, keepdims=True))
+    <span class="k">return</span> idx, p / p.sum(-1, keepdims=True)</pre>
+  <a class="codigo-link" href={url('codigo/02_bloque.py')}>codigo/02_bloque.py</a>
+  <table class="tabla">
+    <thead><tr><th>Modelo</th><th>Expertos</th><th>Activos</th><th>Compartidos</th></tr></thead>
+    <tbody>
+      <tr><td>Switch Transformer, 2021</td><td>64</td><td>1</td><td>0</td></tr>
+      <tr><td>Mixtral 8x7B, 2024</td><td>8</td><td>2</td><td>0</td></tr>
+      <tr><td>DeepSeek V3, 2024</td><td>256</td><td>8</td><td>1</td></tr>
+      <tr><td>Llama 4 Maverick, 2025</td><td>128</td><td>1</td><td>1</td></tr>
+      <tr><td>Qwen3 235B-A22B, 2025</td><td>128</td><td>8</td><td>0</td></tr>
+      <tr><td>GPT-OSS 120B, 2025</td><td>128</td><td>4</td><td>0</td></tr>
+    </tbody>
+  </table>
+  <p class="cita">Tabla siguiendo la lección 4 de CS336 y los informes técnicos de cada modelo <a href="#ref-19">[19]</a> <a href="#ref-22">[22]</a> <a href="#ref-21">[21]</a> <a href="#ref-23">[23]</a> <a href="#ref-5">[5]</a> <a href="#ref-24">[24]</a>.</p>
+  <Modelos slugs={['qwen3-30b-a3b', 'gpt-oss-20b', 'deepseek-v3', 'llama-4-maverick']} />
+  <p class="cita">Qwen3 30B-A3B y GPT-OSS 20B activan unos 3 B de parámetros por token y caben en una GPU de consumo.</p>
+</section>
+
+<section class="seccion">
+  <h3><small>06</small>Más allá de la atención completa</h3>
+  <p>La atención completa cuesta cuadrático en la longitud. La ventana deslizante apuesta a que lo cercano importa más, la misma apuesta de la convolución de la clase 1. Mistral 7B usó ventana de 4096 en todas las capas. La receta actual intercala. Gemma 3 pone cinco capas locales con ventana de 1024 por cada global, y OLMo 3 tres por una <a href="#ref-25">[25]</a> <a href="#ref-26">[26]</a> <a href="#ref-5">[5]</a>.</p>
+  <p>Quitar el softmax permite reordenar el producto y pasar de cuadrático en la longitud a lineal. Además la forma recurrente guarda un estado de tamaño fijo en vez de una cache que crece. Lo que se pierde es la selección nítida, y por eso Mamba-2 y Gated DeltaNet añaden compuertas de olvido y una regla que corrige lo ya guardado <a href="#ref-27">[27]</a> <a href="#ref-28">[28]</a> <a href="#ref-29">[29]</a>. Los híbridos de 2025 conservan una capa de atención completa por cada tres lineales. Qwen3 Next usa 36 Gated DeltaNet y 12 de atención. Kimi Linear usa 20 Kimi Delta Attention y 7 MLA. Nemotron 3 Nano usa 23 Mamba-2 y 6 GQA. La cache por token de Kimi Linear es 7,9 KiB frente a 128 de Llama 3 8B <a href="#ref-30">[30]</a>.</p>
+  <p>Otra dirección es reutilizar capas. Ouro ejecuta la misma pila de 48 capas cuatro veces con una puerta aprendida de salida. Más cómputo por token sin más parámetros, a cambio de una cache que crece con las pasadas <a href="#ref-31">[31]</a>.</p>
+  <Modelos slugs={['gemma-3-27b', 'olmo-3-7b', 'qwen3-next-80b-a3b', 'kimi-linear-48b-a3b', 'nemotron-3-nano-30b-a3b', 'xlstm-7b', 'ouro-thinking-2-6b']} />
+  <p class="cita">Mezclas de capas y tamaños de cache según las fichas de la galería de Raschka <a href="#ref-30">[30]</a>.</p>
+</section>
+
+<section class="seccion">
+  <h3><small>07</small>Contar</h3>
+  <p>Con lo anterior se pueden contar los parámetros de cualquier modelo denso. Embeddings, una segunda matriz de vocabulario si no se atan, y por capa la atención, el feed-forward y dos normas. Para Llama 3 8B con vocabulario 128 256, dimensión 4096, 32 capas, 32 cabezas, 8 cabezas KV y feed-forward 14 336 la fórmula da 8 030 261 248, el número exacto del checkpoint. La misma fórmula vive en el constructor del laboratorio <a href="#ref-4">[4]</a>.</p>
+<pre class="codigo"><span class="k">def</span> parametros(V, d, L, h, h_kv, H, tie):
+    dk = d // h
+    attn = d*h*dk + 2*d*h_kv*dk + h*dk*d
+    ffn = 3 * d * H
+    <span class="k">return</span> V*d + L*(attn + ffn + 2*d) + d + (0 <span class="k">if</span> tie <span class="k">else</span> V*d)</pre>
+  <div class="dato"><span class="n">8 030 261 248</span><span class="t">parámetros de Llama 3 8B según la fórmula y según el checkpoint oficial. Verificado en codigo/02_bloque.py y en lab/js/model.js.</span></div>
+  <table class="tabla">
+    <thead><tr><th>Pieza</th><th>Problema que resuelve</th><th>Quién lo midió</th><th>En local</th></tr></thead>
+    <tbody>
+      <tr><td>BPE por bytes</td><td>nada fuera de vocabulario</td><td>Sennrich 2016, GPT-2 2019</td><td>todos</td></tr>
+      <tr><td>GQA</td><td>cache al decodificar</td><td>Ainslie 2023</td><td>Llama 3, Qwen3</td></tr>
+      <tr><td>MLA</td><td>cache aún menor</td><td>DeepSeek V2 2024</td><td>DeepSeek V3, Kimi K2</td></tr>
+      <tr><td>RoPE</td><td>posición relativa</td><td>Su 2021</td><td>Llama 3, Qwen3</td></tr>
+      <tr><td>Pre-norm</td><td>gradiente al inicio</td><td>Xiong 2020</td><td>casi todos</td></tr>
+      <tr><td>RMSNorm</td><td>tiempo de ejecución</td><td>Zhang 2019</td><td>casi todos</td></tr>
+      <tr><td>QK-norm</td><td>picos de pérdida</td><td>Henry 2020, OLMo 2</td><td>OLMo, Gemma 3</td></tr>
+      <tr><td>SwiGLU</td><td>calidad por parámetro</td><td>Shazeer 2020</td><td>Llama 3, Qwen3</td></tr>
+      <tr><td>MoE</td><td>parámetros sin FLOPs</td><td>Fedus 2022, DeepSeek 2024</td><td>Qwen3 30B-A3B, GPT-OSS</td></tr>
+      <tr><td>Ventana 5 a 1</td><td>cache y contexto largo</td><td>Gemma 3 2025</td><td>Gemma 3, OLMo 3</td></tr>
+      <tr><td>Híbrido lineal</td><td>contexto de un millón</td><td>Yang 2024, Qwen3 Next</td><td>Nemotron 3 Nano</td></tr>
+    </tbody>
+  </table>
+</section>

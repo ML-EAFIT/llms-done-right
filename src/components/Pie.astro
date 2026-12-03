@@ -1,0 +1,13 @@
+---
+// Pie de página. El texto de la derecha cambia por página y siempre lleva los créditos que tocan.
+import { CURSO } from '@/data/curso';
+---
+
+<footer class="foot">
+	<span>
+		© {CURSO.anio} {CURSO.autor}
+	</span>
+	<span>
+		<slot />
+	</span>
+</footer>

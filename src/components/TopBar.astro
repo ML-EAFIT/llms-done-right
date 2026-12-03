@@ -1,0 +1,36 @@
+---
+// Barra superior común al curso y al laboratorio. Una sola web, una sola navegación.
+// En el laboratorio los enlaces del laboratorio son anclas (#/crear) y app.js marca la vista activa por data-v.
+import { url } from '@/lib/url';
+
+export type Seccion = 'clases' | 'papers';
+
+interface Props {
+	actual?: Seccion;
+	enLab?: boolean;
+}
+
+const { actual, enLab = false } = Astro.props;
+const lab = enLab ? '' : url('lab/');
+const cur = (s: Seccion) => (actual === s ? 'page' : undefined);
+---
+
+<header class="ldr-top">
+	<a class="ldr-brand" href={url()}>
+		<i></i>LLMs Done Right
+	</a>
+	<nav class="ldr-nav" id={enLab ? 'nav' : undefined} aria-label="Secciones">
+		<a href={`${url()}#clases`} aria-current={cur('clases')}>
+			Clases
+		</a>
+		<a href={`${lab}#/crear`} data-v="crear">
+			Constructor
+		</a>
+		<a href={`${lab}#/galeria`} data-v="galeria">
+			Ciudad 3D
+		</a>
+		<a href={url('bibliografia/')} aria-current={cur('papers')}>
+			Papers
+		</a>
+	</nav>
+</header>

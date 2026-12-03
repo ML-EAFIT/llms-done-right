@@ -1,0 +1,144 @@
+---
+// Página de cada clase. Los datos vienen de src/data/clases.ts y el texto largo de src/clases/0X/.
+import type { GetStaticPaths } from 'astro';
+
+import Banner from '@/components/Banner.astro';
+import ClasesNav from '@/components/ClasesNav.astro';
+import Diapositivas from '@/components/Diapositivas.astro';
+import Enlace from '@/components/Enlace.astro';
+import Modelos from '@/components/Modelos.astro';
+import Pie from '@/components/Pie.astro';
+import Post from '@/components/Post.astro';
+import Widget from '@/components/Widget.astro';
+import { CLASES, claseVecina, type Clase } from '@/data/clases';
+import { GALERIA_RASCHKA } from '@/data/curso';
+import Curso from '@/layouts/Curso.astro';
+import { url } from '@/lib/url';
+import type { AstroComponentFactory } from 'astro/runtime/server/index.js';
+
+export const getStaticPaths = (() =>
+	CLASES.map((clase) => ({ params: { num: clase.num }, props: { clase } }))) satisfies GetStaticPaths;
+
+interface Props {
+	clase: Clase;
+}
+
+const { clase } = Astro.props;
+const n = Number(clase.num);
+
+// Cada clase tiene su Contenido.astro y su Referencias.astro. Falta uno y el build falla.
+const contenidos = import.meta.glob<{ default: AstroComponentFactory }>('/src/clases/*/Contenido.astro', {
+	eager: true,
+});
+const referencias = import.meta.glob<{ default: AstroComponentFactory }>('/src/clases/*/Referencias.astro', {
+	eager: true,
+});
+const Contenido = contenidos[`/src/clases/${clase.num}/Contenido.astro`].default;
+const Referencias = referencias[`/src/clases/${clase.num}/Referencias.astro`].default;
+
+const anterior = claseVecina(clase.num, -1);
+const siguiente = claseVecina(clase.num, 1);
+---
+
+<Curso title={clase.title} description={clase.description} seccion="clases" type="article">
+	<Banner antetitulo={`LLMs Done Right. Clase ${n} de ${CLASES.length}`} lineas={clase.banner} />
+
+	<ClasesNav actual={clase.num} />
+
+	<div class="grid">
+		<main class="feed">
+			<Post>
+				<div class="hero">
+					<span class="num">{clase.num}</span>
+					<div>
+						<h2>{clase.nombre}</h2>
+						<p class="mensaje">{clase.mensaje}</p>
+					</div>
+					<div class="hero-fig">
+						<canvas data-anim={clase.anim} aria-hidden="true"></canvas>
+					</div>
+				</div>
+			</Post>
+
+			<Post titulo="Objetivos">
+				<ul class="objetivos">
+					{clase.objetivos.map((o) => (
+						<li>
+							<b>{o.titulo}</b>
+							{o.texto}
+						</li>
+					))}
+				</ul>
+			</Post>
+
+			<Post titulo="Diapositivas">
+				<span class="post-date" slot="fecha">
+					{clase.laminas} láminas
+				</span>
+				<Diapositivas pdf={url(`clases/${clase.num}/slides.pdf`)}>
+					{clase.accion && (
+						<a class="btn" href={url(clase.accion.href)}>
+							{clase.accion.texto}
+						</a>
+					)}
+				</Diapositivas>
+			</Post>
+
+			<Post titulo="Contenido">
+				<Contenido />
+			</Post>
+
+			<Post titulo="Referencias">
+				<ol class="refs">
+					<Referencias />
+				</ol>
+			</Post>
+
+			<Post cuerpo="siguiente">
+				{anterior ? (
+					<a href={url(`clases/${anterior.num}/`)}>
+						Clase {Number(anterior.num)}. {anterior.corto}
+					</a>
+				) : (
+					<a href={url()}>Portada</a>
+				)}
+				{siguiente ? (
+					<a href={url(`clases/${siguiente.num}/`)}>
+						Clase {Number(siguiente.num)}. {siguiente.corto}
+					</a>
+				) : (
+					<a href={url()}>Volver a la portada</a>
+				)}
+			</Post>
+		</main>
+
+		<aside class="side">
+			<Widget titulo="código de la clase" anim={clase.anim}>
+				<ul>
+					{clase.scripts.map((s) => (
+						<li>
+							<a href={url(`codigo/${s}`)}>{s}</a>
+						</li>
+					))}
+				</ul>
+			</Widget>
+			<Widget titulo="modelos locales">
+				<Modelos slugs={clase.modelos} />
+			</Widget>
+			<Widget titulo="para ver">
+				<ul>
+					{clase.paraVer.map((e) => (
+						<li>
+							<Enlace href={e.href}>{e.texto}</Enlace>
+						</li>
+					))}
+				</ul>
+			</Widget>
+		</aside>
+	</div>
+
+	<Pie>
+		Datos de modelos de la <Enlace href={GALERIA_RASCHKA}>LLM Architecture Gallery</Enlace> de Sebastian
+		Raschka. Temario inspirado en CME 295, CS336, CS312 Alchemy, LLM Math y Zero to Hero.
+	</Pie>
+</Curso>

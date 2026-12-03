@@ -1,0 +1,18 @@
+---
+// Visor del PDF de la clase con un botón para abrirlo aparte. El PDF vive en public/clases/0X/slides.pdf.
+interface Props {
+	pdf: string;
+}
+
+const { pdf } = Astro.props;
+---
+
+<div class="slides">
+	<iframe src={`${pdf}#view=Fit&toolbar=0`} title="Diapositivas de la clase" loading="lazy"></iframe>
+</div>
+<div class="acciones">
+	<a class="btn primary" href={pdf} target="_blank" rel="noopener">
+		Abrir el PDF
+	</a>
+	<slot />
+</div>

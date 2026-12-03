@@ -1,0 +1,20 @@
+/* Barra superior común del curso y del laboratorio. Una sola web, una sola navegación. */
+.ldr-top{position:sticky;top:0;z-index:40;height:58px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 20px;background:#141416;color:#f6f5f0;border-bottom:1px solid rgba(255,255,255,.06)}
+.ldr-brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:#fff;font-family:'DM Serif Display',Georgia,serif;font-size:19px;line-height:1;white-space:nowrap}
+.ldr-brand i{display:inline-block;width:10px;height:10px;border-radius:50%;background:#3e567a;box-shadow:0 0 0 3px rgba(62,86,122,.35)}
+.ldr-brand small{font-family:'Space Mono',monospace;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:#a9b4c6;margin-left:6px}
+.ldr-nav{display:flex;gap:4px;padding:4px;background:rgba(255,255,255,.06);border-radius:999px;overflow-x:auto;max-width:100%}
+.ldr-nav a{text-decoration:none;padding:6px 14px;border-radius:999px;font-family:'Inter',system-ui,sans-serif;font-size:14px;color:#c9cfda;white-space:nowrap;transition:background .2s,color .2s}
+.ldr-nav a:hover{background:rgba(255,255,255,.1);color:#fff}
+.ldr-nav a.on,.ldr-nav a[aria-current]{background:#3e567a;color:#fff}
+.ldr-nav .sep{width:1px;background:rgba(255,255,255,.12);margin:6px 4px}
+@media (max-width:720px){.ldr-top{padding:0 12px}.ldr-brand small{display:none}.ldr-nav a{padding:6px 10px;font-size:13px}}
+/* El curso lleva la barra fuera del contenedor .page */
+.page{padding-top:1rem}
+.banner.ciudad{min-height:440px}
+.banner.ciudad::after{background:linear-gradient(90deg,rgba(20,20,22,.82) 0,rgba(20,20,22,.45) 38%,rgba(20,20,22,0) 62%)}
+.banner.ciudad canvas.bg{cursor:grab}
+.banner .pista{position:absolute;right:1.2rem;bottom:.9rem;z-index:1;font-family:'Space Mono',monospace;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:#a9b4c6;background:rgba(20,20,22,.55);padding:.3rem .6rem;border-radius:999px;backdrop-filter:blur(4px)}
+.banner.ciudad .banner-inner{flex-direction:column;align-items:flex-start;gap:1.1rem;max-width:34rem}
+.banner.ciudad .lead{max-width:26rem;font-size:.9rem;text-shadow:0 1px 10px rgba(20,20,22,.9)}
+.banner.ciudad::after{background:linear-gradient(90deg,rgba(20,20,22,.9) 0,rgba(20,20,22,.7) 30%,rgba(20,20,22,.25) 55%,rgba(20,20,22,0) 72%)}

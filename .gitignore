@@ -1,3 +1,22 @@
-tools/shots/
-tools/ffprof*/
+# Astro
+dist/
+.astro/
+node_modules/
+
+# Diapositivas. El PDF final se copia a public/clases/0X/slides.pdf
+slides/**/*.aux
+slides/**/*.log
+slides/**/*.nav
+slides/**/*.out
+slides/**/*.snm
+slides/**/*.toc
+slides/**/*.vrb
+slides/**/*.synctex.gz
+slides/*/slides.pdf
+
+# Material de terceros que no se versiona
+referencias/
+charla_carlitos.pdf
+
 *.zip
+__pycache__/

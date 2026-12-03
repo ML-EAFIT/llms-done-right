@@ -1,0 +1,793 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{../tema/beamerthemeldr}
+
+\title{Arquitecturas}
+\subtitle{LLMs Done Right. Clase 2 de 6}
+\author{Jerónimo Hoyos Botero}
+\figuraportada{%
+\begin{tikzpicture}[scale=0.55,every node/.style={font=\small}]
+  \foreach \i/\c in {0/ldrsky,1/ldrsky,2/ldrsky,3/ldrsky}{
+    \draw[ldrnavy,fill=\c] (0,\i*1.3) rectangle (4,\i*1.3+1);}
+  \foreach \i in {0,1,2,3}{\draw[ldrline,very thin] (0.3,\i*1.3+0.5)--(3.7,\i*1.3+0.5);}
+  \draw[-{Stealth},ldrnavy] (2,-0.8)--(2,-0.05);
+  \draw[-{Stealth},ldrnavy] (2,4.9)--(2,5.6);
+\end{tikzpicture}}
+
+\begin{document}
+\begin{frame}[plain]\titlepage\end{frame}
+
+\begin{frame}{El bloque que vamos a desarmar}
+\centering
+\begin{tikzpicture}[node distance=4mm,every node/.style={font=\small}]
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=34mm,minimum height=7mm] (tok) {tokens y embeddings};
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=34mm,minimum height=7mm,above=of tok] (n1) {norma};
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=34mm,minimum height=7mm,above=of n1] (att) {atención con posición};
+  \node[circle,draw=ldrnavy,inner sep=1pt,above=of att] (p1) {$+$};
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=34mm,minimum height=7mm,above=of p1] (n2) {norma};
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=34mm,minimum height=7mm,above=of n2] (ffn) {feed-forward o MoE};
+  \node[circle,draw=ldrnavy,inner sep=1pt,above=of ffn] (p2) {$+$};
+  \foreach \a/\b in {tok/n1,n1/att,att/p1,p1/n2,n2/ffn,ffn/p2}\draw[-{Stealth},ldrnavy] (\a)--(\b);
+  \draw[-{Stealth},ldrorange] (tok.north) ++(0,1.5mm) -- ++(2.4,0) |- (p1.east);
+  \draw[-{Stealth},ldrorange] (p1.north) ++(0,1.5mm) -- ++(2.4,0) |- (p2.east);
+  \node[right=22mm of n1,font=\scriptsize\color{ldrgrey},align=left] {sección 01};
+  \node[right=22mm of att,font=\scriptsize\color{ldrgrey},align=left] {secciones 02 y 03};
+  \node[right=22mm of n2,font=\scriptsize\color{ldrgrey},align=left] {sección 04};
+  \node[right=22mm of ffn,font=\scriptsize\color{ldrgrey},align=left] {sección 05};
+  \node[left=18mm of p1,font=\scriptsize\color{ldrorange},align=right] {residual\\(clase 1)};
+\end{tikzpicture}
+\fuente{Vaswani et al., 2017. Diagrama propio con la disposición pre-norm que usan casi todos los modelos de la galería de Raschka}
+\end{frame}
+
+\begin{frame}
+\vspace{0.8cm}
+\mensaje{Cada pieza del Transformer moderno\\[1mm] responde a un problema que alguien midió.}
+\vspace{5mm}
+\centering{\color{ldrgrey}Hoy vemos la pieza, el problema, el paper y el modelo que puedes abrir en tu máquina.}
+\end{frame}
+
+% =====================================================================
+\seccion{Tokens y vectores}{%
+\begin{tikzpicture}[scale=0.8]
+  \foreach \i/\w in {0/el,1/ga,2/to}{\node[draw=white,thick,minimum width=9mm,minimum height=7mm,inner sep=0,font=\small\color{white}] at (\i*1.2,0) {\w};}
+\end{tikzpicture}}
+
+\begin{frame}[fragile]{El modelo nunca ve letras}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{tikzpicture}[every node/.style={font=\small}]
+  \node[draw=ldrline,fill=white,minimum width=18mm,minimum height=7mm] (a) at (0,0) {l o w e r};
+  \node[draw=ldrline,fill=ldrsky,minimum width=18mm,minimum height=7mm] (b) at (0,-1.1) {lo w e r};
+  \node[draw=ldrline,fill=ldrsky,minimum width=18mm,minimum height=7mm] (c) at (0,-2.2) {low e r};
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=18mm,minimum height=7mm] (d) at (0,-3.3) {low er};
+  \foreach \x/\y in {a/b,b/c,c/d}\draw[-{Stealth},ldrnavy] (\x)--(\y);
+  \node[right=3mm of b,font=\scriptsize\color{ldrgrey}] {fusiona el par más frecuente};
+  \node[right=3mm of d,font=\scriptsize\color{ldrgrey}] {repite $k$ veces};
+\end{tikzpicture}
+\column{0.47\textwidth}
+\begin{codigo}
+def paso_bpe(palabras):
+    pares = Counter()
+    for w in palabras:
+        for a, b in zip(w, w[1:]):
+            pares[(a, b)] += 1
+    a, b = max(pares, key=pares.get)
+    return (a, b), fusionar(palabras, (a, b))
+\end{codigo}
+\begin{tarjeta}{Vocabulario}
+$|V| = \text{alfabeto} + k$ fusiones. GPT-2 usa 256 bytes, 50 000 fusiones y un token especial. 50 257.
+\end{tarjeta}
+\end{columns}
+\fuente{Sennrich, Haddow y Birch, 2016. Neural machine translation of rare words with subword units. ACL. Radford et al., 2019, GPT-2. Ejemplo siguiendo LLM Math, sección 01}
+\end{frame}
+
+\begin{frame}{El tamaño del vocabulario es un intercambio}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=12cm,height=4cm,ybar,bar width=9mm,ylabel={\scriptsize tokens de vocabulario},symbolic x coords={GPT-2 2019,Llama 3 2024,Qwen3 2025,Gemma 3 2025},xtick=data,x tick label style={font=\scriptsize},y tick label style={font=\scriptsize},ymin=0,ymax=300000,scaled y ticks=false,yticklabel style={/pgf/number format/fixed,/pgf/number format/1000 sep={\,}},nodes near coords={\pgfmathprintnumber[fixed,precision=0,1000 sep={\,}]{\pgfplotspointmeta}},every node near coord/.append style={font=\scriptsize}]
+\addplot[fill=ldrnavy,draw=none] coordinates {(GPT-2 2019,50257) (Llama 3 2024,128256) (Qwen3 2025,151936) (Gemma 3 2025,262144)};
+\end{axis}
+\end{tikzpicture}
+\begin{columns}[T]
+\column{0.47\textwidth}
+\begin{tarjeta}{Vocabulario grande}
+Secuencias más cortas, mejor cobertura multilingüe, matriz de embeddings más pesada.
+\end{tarjeta}
+\column{0.47\textwidth}
+\begin{tarjeta}{Cuánto pesa}
+Gemma 3 270M dedica la mayor parte de sus parámetros al vocabulario de 262 144 tokens.
+\end{tarjeta}
+\end{columns}
+\fuente{Radford et al., 2019. Grattafiori et al., 2024, Llama 3. Yang et al., 2025, Qwen3. Gemma Team, 2025. Tamaños según las fichas de la galería de Raschka y los informes técnicos}
+\end{frame}
+
+\begin{frame}{De id a vector y de vector a id}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{tikzpicture}[every node/.style={font=\small}]
+  \draw[ldrline] (0,0) grid[step=0.5] (2.5,2);
+  \fill[ldrsky] (0,1) rectangle (2.5,1.5);
+  \draw[ldrnavy,thick] (0,1) rectangle (2.5,1.5);
+  \node[left,font=\scriptsize] at (-0.1,1.25) {id 3};
+  \node[above,font=\scriptsize\color{ldrgrey}] at (1.25,2.05) {$E\in\mathbb{R}^{|V|\times d}$};
+  \draw[-{Stealth},ldrnavy] (2.7,1.25)--(3.5,1.25);
+  \draw[ldrnavy,fill=ldrsky] (3.6,1) rectangle (6.1,1.5);
+  \node[below,font=\scriptsize] at (4.85,1) {$x_t = E[3]$};
+  \draw[-{Stealth},ldrorange,thick] (4.85,0.3) to[bend left=25] node[below,font=\scriptsize\color{ldrorange}] {logits $=h_t E^{\top}$} (1.25,-0.3);
+\end{tikzpicture}
+\column{0.46\textwidth}
+\begin{tarjeta}{Atar los pesos}
+La misma matriz $E$ entra y sale. Ahorra $|V|\cdot d$ parámetros y suele mejorar la perplejidad.
+\end{tarjeta}
+\begin{tarjeta}{Quién lo hace}
+GPT-2, Qwen3 0.6B, Gemma 3 y Llama 3.2 atan. Llama 3 8B no. En Qwen3 0.6B los embeddings son un cuarto del modelo.
+\end{tarjeta}
+\end{columns}
+\fuente{Press y Wolf, 2017. Using the output embedding to improve language models. EACL. Configuraciones según los informes de cada modelo y la galería de Raschka}
+\end{frame}
+
+% =====================================================================
+\seccion{Atención}{%
+\begin{tikzpicture}[scale=0.55]
+  \foreach \i in {0,...,4}\foreach \j in {0,...,\i}\fill[white,opacity={0.25+0.15*\j}] (\j,-\i) rectangle ++(0.9,-0.9);
+\end{tikzpicture}}
+
+\begin{frame}[fragile]{Consulta, clave, valor}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\[ \operatorname{Atención}(Q,K,V)=\operatorname{softmax}\!\left(\frac{QK^{\top}}{\sqrt{d_k}}+M\right)V \]
+\begin{codigo}
+def atencion(Q, K, V):
+    T = Q.shape[0]
+    M = np.triu(np.full((T, T), -np.inf), 1)
+    s = Q @ K.T / np.sqrt(Q.shape[-1]) + M
+    return softmax(s) @ V
+\end{codigo}
+\column{0.46\textwidth}
+\begin{tarjeta}{Por qué $\sqrt{d_k}$}
+Si $q_i,k_i$ tienen varianza 1, $\operatorname{Var}(q\cdot k)=d_k$. Con $d_k=64$ la desviación es 8. Sin escalar, softmax satura y el gradiente muere.
+\end{tarjeta}
+\begin{tarjeta}{Por qué $M$}
+$-\infty$ en el futuro deja peso exactamente cero. Se entrena en todas las posiciones a la vez sin ver la respuesta.
+\end{tarjeta}
+\end{columns}
+\fuente{Vaswani et al., 2017. Attention is all you need. NeurIPS, sección 3.2.1. Derivación de la escala siguiendo LLM Math, sección 04}
+\end{frame}
+
+\begin{frame}{La máscara causal}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\centering
+\begin{tikzpicture}[scale=0.75,every node/.style={font=\scriptsize}]
+  \foreach \i/\w in {0/el,1/gato,2/negro,3/duerme}{
+    \node[left] at (-0.1,-\i-0.5) {\w};
+    \node[above,rotate=0] at (\i+0.5,0.1) {\w};}
+  \foreach \i in {0,...,3}\foreach \j in {0,...,3}{
+    \pgfmathparse{\j<=\i ? "ldrnavy" : "white"}
+    \edef\col{\pgfmathresult}
+    \draw[ldrline,fill=\col,fill opacity={\j<=\i ? 0.25+0.2*\j/(\i+0.01) : 1}] (\j,-\i) rectangle ++(1,-1);}
+  \node[font=\scriptsize\color{ldrgrey}] at (2,-4.6) {fila $i$ solo mira columnas $j\le i$};
+\end{tikzpicture}
+\column{0.46\textwidth}
+\begin{tarjeta}{Lo que compra}
+Un solo paso de entrenamiento produce $T$ predicciones. Por eso el Transformer entrena tan rápido como la red densa de la clase 1.
+\end{tarjeta}
+\begin{tarjeta}{Lo que cuesta}
+La matriz de puntuaciones es $T\times T$. En la clase 5 veremos cómo FlashAttention evita materializarla.
+\end{tarjeta}
+\end{columns}
+\fuente{Vaswani et al., 2017, sección 3.2.3. Dao et al., 2022, FlashAttention}
+\end{frame}
+
+\begin{frame}{Varias cabezas, varios patrones}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\centering
+\begin{tikzpicture}[scale=0.8,every node/.style={font=\scriptsize}]
+  \foreach \h/\x/\t in {0/0/token anterior,1/2.6/misma palabra,2/5.2/inicio de frase}{
+    \begin{scope}[shift={(\x,0)}]
+      \foreach \i in {0,...,3}\foreach \j in {0,...,3}\draw[ldrline] (\j*0.5,-\i*0.5) rectangle ++(0.5,-0.5);
+      \ifnum\h=0 \foreach \i in {1,2,3}\fill[ldrnavy] ({(\i-1)*0.5},{-\i*0.5}) rectangle ++(0.5,-0.5);\fi
+      \ifnum\h=1 \foreach \i in {0,...,3}\fill[ldrnavy] (\i*0.5,-\i*0.5) rectangle ++(0.5,-0.5);\fi
+      \ifnum\h=2 \foreach \i in {0,...,3}\fill[ldrnavy] (0,-\i*0.5) rectangle ++(0.5,-0.5);\fi
+      \node[below] at (1,-2.1) {\t};
+    \end{scope}}
+\end{tikzpicture}
+\[ \text{MultiHead}(X)=\text{Concat}(\text{cab}_1,\dots,\text{cab}_h)\,W_O \]
+\column{0.46\textwidth}
+\begin{tarjeta}{El original}
+$h=8$ cabezas de $d_k=64$ sobre $d=512$. Mismo coste que una cabeza grande, más patrones.
+\end{tarjeta}
+\begin{tarjeta}{Hoy}
+Llama 3 8B usa 32 cabezas de 128 sobre $d=4096$. DeepSeek V3 usa 128 cabezas.
+\end{tarjeta}
+\end{columns}
+\fuente{Vaswani et al., 2017, sección 3.2.2. Grattafiori et al., 2024. DeepSeek-AI, 2024, V3. Patrones de cabezas ilustrativos, siguiendo CME 295, lección 1}
+\end{frame}
+
+\begin{frame}{El problema aparece al generar}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\centering
+\begin{tikzpicture}[scale=0.8,every node/.style={font=\scriptsize}]
+  \foreach \i in {0,...,5}{\draw[ldrnavy,fill=ldrsky] (\i*0.9,0) rectangle ++(0.8,0.8); \draw[ldrnavy,fill=ldrsky] (\i*0.9,-1) rectangle ++(0.8,0.8);}
+  \node[left] at (-0.1,0.4) {$K$}; \node[left] at (-0.1,-0.6) {$V$};
+  \draw[ldrorange,thick,fill=white] (5.4,0) rectangle ++(0.8,0.8); \draw[ldrorange,thick,fill=white] (5.4,-1) rectangle ++(0.8,0.8);
+  \node[above,color=ldrorange] at (5.8,0.85) {nuevo};
+  \node[below,color=ldrgrey] at (2.4,-1.3) {se guardan en memoria y se releen en cada paso};
+\end{tikzpicture}
+\vspace{3mm}
+\[ \text{KV cache por token}=2\cdot L\cdot h_{kv}\cdot d_k\cdot \text{bytes} \]
+\column{0.46\textwidth}
+\begin{tarjeta}{Intensidad aritmética}
+Al decodificar un token se mueven todas las claves y valores para hacer muy pocas multiplicaciones. La GPU espera a la memoria.
+\end{tarjeta}
+\begin{tarjeta}{La palanca}
+Reducir $h_{kv}$ reduce lo que se mueve. De ahí salen MQA, GQA y MLA.
+\end{tarjeta}
+\end{columns}
+\fuente{Shazeer, 2019. Fast transformer decoding, one write-head is all you need. Análisis de intensidad aritmética siguiendo CS336, lección 3}
+\end{frame}
+
+\begin{frame}{MHA, GQA y MQA comparten consultas}
+\centering
+\begin{tikzpicture}[scale=0.8,every node/.style={font=\scriptsize}]
+  \foreach \k/\x/\t/\n in {0/0/MHA/8,1/5/GQA/2,2/10/MQA/1}{
+    \begin{scope}[shift={(\x,0)}]
+      \foreach \i in {0,...,7}\draw[ldrnavy,fill=ldrsky] (\i*0.5,1.2) rectangle ++(0.42,0.6);
+      \node[left] at (-0.1,1.5) {$Q$};
+      \ifnum\k=0 \foreach \i in {0,...,7}\draw[ldrorange,fill=white] (\i*0.5,0) rectangle ++(0.42,0.6);\fi
+      \ifnum\k=1 \foreach \i in {0,1}\draw[ldrorange,fill=white] (\i*2+0.75,0) rectangle ++(0.42,0.6);\fi
+      \ifnum\k=2 \draw[ldrorange,fill=white] (1.75,0) rectangle ++(0.42,0.6);\fi
+      \node[left] at (-0.1,0.3) {$KV$};
+      \node[below] at (2,-0.2) {\textbf{\t}, \n\ cabezas KV};
+    \end{scope}}
+\end{tikzpicture}
+\vspace{4mm}
+\begin{columns}[T]
+\column{0.31\textwidth}
+\begin{tarjeta}{MQA, 2019}
+Una sola cabeza de $K$ y $V$. Decodificación mucho más rápida con una pequeña pérdida de calidad.
+\end{tarjeta}
+\column{0.31\textwidth}
+\begin{tarjeta}{GQA, 2023}
+Grupos intermedios. Con 8 grupos iguala la calidad de MHA a casi la velocidad de MQA en T5-XXL.
+\end{tarjeta}
+\column{0.31\textwidth}
+\begin{tarjeta}{Quién lo usa}
+Llama 3, Qwen3, Mistral y Gemma 3 usan GQA. Gemma 3 270M usa MQA.
+\end{tarjeta}
+\end{columns}
+\fuente{Shazeer, 2019. Ainslie et al., 2023. GQA, training generalized multi-query transformer models from multi-head checkpoints. EMNLP. Fichas de la galería de Raschka}
+\end{frame}
+
+\begin{frame}{MLA comprime antes de guardar}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\centering
+\begin{tikzpicture}[node distance=5mm,every node/.style={font=\small}]
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=22mm,minimum height=7mm] (h) {$h_t\in\mathbb{R}^{d}$};
+  \node[draw=ldrorange,fill=white,minimum width=14mm,minimum height=7mm,right=9mm of h] (c) {$c_t\in\mathbb{R}^{r}$};
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=10mm,minimum height=7mm,above right=2mm and 9mm of c] (k) {$K$};
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=10mm,minimum height=7mm,below right=2mm and 9mm of c] (v) {$V$};
+  \draw[-{Stealth},ldrnavy] (h)--(c) node[midway,above,font=\scriptsize] {$W_{DKV}$};
+  \draw[-{Stealth},ldrnavy] (c)--(k); \draw[-{Stealth},ldrnavy] (c)--(v);
+  \node[below=2mm of c,font=\scriptsize\color{ldrorange}] {solo esto va a la cache};
+\end{tikzpicture}
+\column{0.46\textwidth}
+\begin{tarjeta}{La idea}
+Proyectar a un vector latente pequeño, guardarlo, y reconstruir $K$ y $V$ al usarlos.
+\end{tarjeta}
+\begin{tarjeta}{El dato}
+DeepSeek V2 reporta una cache 93,3\,\% menor que su denso de 67 B con MHA. Lo usan DeepSeek V3, Kimi K2 y Mistral Large 3.
+\end{tarjeta}
+\end{columns}
+\fuente{DeepSeek-AI, 2024. DeepSeek-V2, a strong, economical, and efficient mixture-of-experts language model. Sección 2.1 y Tabla 1}
+\end{frame}
+
+\begin{frame}{Cuánto pesa un token en la cache}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=12.5cm,height=4.7cm,xbar,bar width=4mm,xlabel={\scriptsize KiB por token, todas las capas},symbolic y coords={{Kimi Linear 48B},{Qwen3 Next 80B},{Gemma 3 270M},{GPT-OSS 20B},{DeepSeek V3 671B},{Llama 3 8B},{Mistral Small 24B},{GPT-2 XL 1.5B},{OLMo 2 7B}},ytick=data,y tick label style={font=\scriptsize},x tick label style={font=\scriptsize},nodes near coords,every node near coord/.append style={font=\scriptsize},enlarge y limits=0.08,xmin=0,xmax=620]
+\addplot[fill=ldrnavy,draw=none] coordinates {(7.9,{Kimi Linear 48B}) (24,{Qwen3 Next 80B}) (18,{Gemma 3 270M}) (48,{GPT-OSS 20B}) (68.6,{DeepSeek V3 671B}) (128,{Llama 3 8B}) (160,{Mistral Small 24B}) (300,{GPT-2 XL 1.5B}) (512,{OLMo 2 7B})};
+\end{axis}
+\end{tikzpicture}
+\begin{nota}[Lectura]
+El tamaño del modelo no predice la cache. La predicen el tipo de atención y cuántas capas la usan. DeepSeek V3 con 671 B guarda menos por token que Llama 3 8B.
+\end{nota}
+\fuente{Valores de KV cache por token de las fichas de la LLM Architecture Gallery de Sebastian Raschka, en bf16}
+\end{frame}
+
+% =====================================================================
+\seccion{Posición}{%
+\begin{tikzpicture}[scale=0.8]
+  \draw[white,thick,-{Stealth}] (0,0)--(2.2,0);
+  \draw[white,thick,-{Stealth}] (0,0)--(1.4,1.7);
+  \draw[white,dashed] (1.2,0) arc (0:50:1.2);
+\end{tikzpicture}}
+
+\begin{frame}{La atención no sabe dónde está cada token}
+\begin{columns}[T]
+\column{0.55\textwidth}
+\begin{tikzpicture}
+\begin{axis}[width=8cm,height=4.2cm,xlabel={\scriptsize posición},ylabel={},domain=0:40,samples=200,x tick label style={font=\scriptsize},y tick label style={font=\scriptsize},legend style={draw=none,font=\scriptsize,at={(0.98,0.98)},anchor=north east},ymin=-1.3,ymax=1.6]
+\addplot[ldrnavy,thick] {sin(deg(x))}; \addlegendentry{$i=0$}
+\addplot[ldrorange,thick] {sin(deg(x/4))}; \addlegendentry{$i$ medio}
+\addplot[ldrgrey,thick] {sin(deg(x/30))}; \addlegendentry{$i$ alto}
+\end{axis}
+\end{tikzpicture}
+\[ PE_{(p,2i)}=\sin\!\left(\frac{p}{10000^{2i/d}}\right)\qquad PE_{(p,2i+1)}=\cos(\cdot) \]
+\column{0.42\textwidth}
+\begin{tarjeta}{Dos opciones de 2017 a 2019}
+Sumar senos y cosenos de frecuencias distintas, sin parámetros. O aprender un vector por posición, como GPT-2 hasta 1024.
+\end{tarjeta}
+\begin{alerta}
+Un vector aprendido por posición no existe más allá del contexto de entrenamiento.
+\end{alerta}
+\end{columns}
+\fuente{Vaswani et al., 2017, sección 3.5. Radford et al., 2019. Fórmula siguiendo LLM Math, sección 03}
+\end{frame}
+
+\begin{frame}[fragile]{RoPE rota en vez de sumar}
+\begin{columns}[T]
+\column{0.42\textwidth}
+\centering
+\begin{tikzpicture}[scale=1.1]
+  \draw[ldrline,->] (-1.3,0)--(1.5,0); \draw[ldrline,->] (0,-0.3)--(0,1.5);
+  \draw[-{Stealth},ldrnavy,thick] (0,0)--(1.2,0.3) node[right,font=\scriptsize] {$q$};
+  \draw[-{Stealth},ldrorange,thick] (0,0)--(0.5,1.14) node[above,font=\scriptsize] {$R_m q$};
+  \draw[ldrgrey,dashed] (0.7,0.17) arc (14:66:0.72) node[midway,right,font=\scriptsize] {$m\theta_i$};
+\end{tikzpicture}
+\[ \langle R_m q, R_n k\rangle=\langle q, R_{n-m}k\rangle \]
+\column{0.55\textwidth}
+\begin{codigo}
+def rope(x, pos, base=10000.0):
+    d = x.shape[-1]
+    theta = base ** (-np.arange(0, d, 2) / d)
+    ang = pos[:, None] * theta[None, :]
+    c, s = np.cos(ang), np.sin(ang)
+    x1, x2 = x[:, 0::2], x[:, 1::2]
+    out = np.empty_like(x)
+    out[:, 0::2] = x1 * c - x2 * s
+    out[:, 1::2] = x1 * s + x2 * c
+    return out
+\end{codigo}
+\begin{tarjeta}{Lo que compra}
+La puntuación entre dos tokens depende solo de su distancia. Se aplica a $q$ y $k$ dentro de cada capa, no al embedding.
+\end{tarjeta}
+\end{columns}
+\fuente{Su et al., 2021. RoFormer, enhanced transformer with rotary position embedding. Código siguiendo LLM Math, sección 03}
+\end{frame}
+
+\begin{frame}{Frecuencias, base y contexto largo}
+\begin{columns}[T]
+\column{0.55\textwidth}
+\begin{tikzpicture}
+\begin{axis}[width=8cm,height=4.8cm,ymode=log,xlabel={\scriptsize par de dimensiones $i$ de 64},ylabel={\scriptsize $\theta_i$ rad por token},domain=0:63,samples=64,x tick label style={font=\scriptsize},y tick label style={font=\scriptsize},legend style={draw=none,font=\scriptsize}]
+\addplot[ldrnavy,thick] {10000^(-2*x/128)}; \addlegendentry{base 10 000}
+\addplot[ldrorange,thick] {500000^(-2*x/128)}; \addlegendentry{base 500 000}
+\end{axis}
+\end{tikzpicture}
+\column{0.42\textwidth}
+\begin{tarjeta}{Lo que pasa}
+Los pares de alta frecuencia distinguen vecinos. Los de baja frecuencia casi no rotan y codifican lo lejano.
+\end{tarjeta}
+\begin{tarjeta}{La palanca}
+Llama 3 sube la base de 10 000 a 500 000 para llegar a 8 192 tokens y después a 128 K.
+\end{tarjeta}
+\end{columns}
+\fuente{Su et al., 2021. Grattafiori et al., 2024, The Llama 3 herd of models, sección 3.2}
+\end{frame}
+
+\begin{frame}{Sin posición también funciona, a veces}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\centering
+\begin{tikzpicture}[scale=0.8,every node/.style={font=\scriptsize}]
+  \foreach \i in {0,...,7}{
+    \pgfmathparse{int(mod(\i+1,4))}
+    \ifnum\pgfmathresult=0 \draw[ldrorange,fill=white] (\i*0.8,0) rectangle ++(0.7,0.7);
+    \else \draw[ldrnavy,fill=ldrsky] (\i*0.8,0) rectangle ++(0.7,0.7);\fi}
+  \node[below,color=ldrnavy] at (1.5,-0.1) {RoPE};
+  \node[below,color=ldrorange] at (4.8,-0.1) {NoPE cada cuarta capa};
+\end{tikzpicture}
+\vspace{3mm}
+\begin{tarjeta}{El hallazgo}
+Un decodificador causal ya sabe contar. La máscara rompe la simetría y el modelo puede inferir posiciones sin que se las den.
+\end{tarjeta}
+\column{0.46\textwidth}
+\begin{tarjeta}{El uso híbrido}
+SmolLM3 quita RoPE en una de cada cuatro capas. Llama 4 usa NoPE en las capas de atención global y RoPE en las locales.
+\end{tarjeta}
+\modelos{SmolLM3 3B, Llama 4 Maverick, Kimi Linear}
+\end{columns}
+\fuente{Kazemnejad et al., 2023. The impact of positional encoding on length generalization in transformers. NeurIPS. Fichas de SmolLM3 y Llama 4 en la galería de Raschka}
+\end{frame}
+
+% =====================================================================
+\seccion{Normalización}{%
+\begin{tikzpicture}[scale=0.8]
+  \draw[white,thick] (0,0) circle (1.1);
+  \draw[white,thick,-{Stealth}] (0,0)--(0.78,0.78);
+  \draw[white,thick,-{Stealth}] (0,0)--(-0.4,1.02);
+\end{tikzpicture}}
+
+\begin{frame}{Dónde va la norma}
+\centering
+\begin{tikzpicture}[node distance=3.5mm,every node/.style={font=\scriptsize}]
+  \begin{scope}
+    \node[draw=ldrnavy,fill=ldrsky,minimum width=16mm,minimum height=6mm] (a) {sublayer};
+    \node[circle,draw=ldrnavy,inner sep=1pt,above=of a] (p) {$+$};
+    \node[draw=ldrorange,fill=white,minimum width=16mm,minimum height=6mm,above=of p] (n) {norma};
+    \draw[-{Stealth},ldrnavy] (a)--(p); \draw[-{Stealth},ldrnavy] (p)--(n);
+    \draw[-{Stealth},ldrnavy] (a.south) ++(0,-3mm) -- (a.south);
+    \draw[-{Stealth},ldrorange] (a.south) ++(0,-1.5mm) -- ++(1.4,0) |- (p.east);
+    \node[below=9mm of a] {\textbf{post-norm}, 2017};
+  \end{scope}
+  \begin{scope}[shift={(4.2,0)}]
+    \node[draw=ldrorange,fill=white,minimum width=16mm,minimum height=6mm] (n) {norma};
+    \node[draw=ldrnavy,fill=ldrsky,minimum width=16mm,minimum height=6mm,above=of n] (a) {sublayer};
+    \node[circle,draw=ldrnavy,inner sep=1pt,above=of a] (p) {$+$};
+    \draw[-{Stealth},ldrnavy] (n)--(a); \draw[-{Stealth},ldrnavy] (a)--(p);
+    \draw[-{Stealth},ldrnavy] (n.south) ++(0,-3mm) -- (n.south);
+    \draw[-{Stealth},ldrorange] (n.south) ++(0,-1.5mm) -- ++(1.4,0) |- (p.east);
+    \node[below=9mm of n] {\textbf{pre-norm}, casi todos};
+  \end{scope}
+  \begin{scope}[shift={(8.4,0)}]
+    \node[draw=ldrnavy,fill=ldrsky,minimum width=16mm,minimum height=6mm] (a) {sublayer};
+    \node[draw=ldrorange,fill=white,minimum width=16mm,minimum height=6mm,above=of a] (n) {norma};
+    \node[circle,draw=ldrnavy,inner sep=1pt,above=of n] (p) {$+$};
+    \draw[-{Stealth},ldrnavy] (a)--(n); \draw[-{Stealth},ldrnavy] (n)--(p);
+    \draw[-{Stealth},ldrnavy] (a.south) ++(0,-3mm) -- (a.south);
+    \draw[-{Stealth},ldrorange] (a.south) ++(0,-1.5mm) -- ++(1.4,0) |- (p.east);
+    \node[below=9mm of a] {\textbf{post-norm fuera del residual}, OLMo 2};
+  \end{scope}
+\end{tikzpicture}
+\begin{tarjeta}{Lo que midió Xiong}
+Con post-norm el gradiente de la última capa crece con la profundidad y hace falta calentar el paso. Con pre-norm está acotado desde el inicio.
+\end{tarjeta}
+\fuente{Xiong et al., 2020. On layer normalization in the transformer architecture. ICML. OLMo Team, 2024, OLMo 2. Resumen de variantes siguiendo CS336, lección 3}
+\end{frame}
+
+\begin{frame}[fragile]{RMSNorm quita lo que no hace falta}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\[ \text{LN}(x)=\gamma\odot\frac{x-\mu}{\sqrt{\sigma^2+\epsilon}}+\beta \]
+\[ \text{RMS}(x)=\gamma\odot\frac{x}{\sqrt{\frac{1}{d}\sum_i x_i^2+\epsilon}} \]
+\begin{codigo}
+def rmsnorm(x, g, eps=1e-6):
+    return x / np.sqrt((x*x).mean(-1, keepdims=True) + eps) * g
+\end{codigo}
+\column{0.46\textwidth}
+\begin{tarjeta}{El dato}
+Zhang y Sennrich reportan entre 7 y 64\,\% menos tiempo de ejecución con calidad igual.
+\end{tarjeta}
+\begin{tarjeta}{Por qué importa si son pocos FLOPs}
+La norma mueve datos. En GPU el tiempo lo manda la memoria, no la aritmética. Clase 5. La usa casi toda la galería desde 2023.
+\end{tarjeta}
+\end{columns}
+\fuente{Zhang y Sennrich, 2019. Root mean square layer normalization. NeurIPS. Argumento de memoria siguiendo CS336, lección 3}
+\end{frame}
+
+\begin{frame}{Normalizar también las consultas y claves}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\centering
+\begin{tikzpicture}[node distance=4mm,every node/.style={font=\small}]
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=12mm,minimum height=6mm] (q) {$q$};
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=12mm,minimum height=6mm,right=14mm of q] (k) {$k$};
+  \node[draw=ldrorange,fill=white,minimum width=12mm,minimum height=6mm,below=of q] (nq) {RMS};
+  \node[draw=ldrorange,fill=white,minimum width=12mm,minimum height=6mm,below=of k] (nk) {RMS};
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=22mm,minimum height=6mm,below=6mm of $(nq)!0.5!(nk)$] (s) {$q^{\top}k/\sqrt{d_k}$};
+  \draw[-{Stealth},ldrnavy] (q)--(nq); \draw[-{Stealth},ldrnavy] (k)--(nk);
+  \draw[-{Stealth},ldrnavy] (nq)--(s); \draw[-{Stealth},ldrnavy] (nk)--(s);
+\end{tikzpicture}
+\column{0.46\textwidth}
+\begin{tarjeta}{El problema}
+Los logits de atención pueden crecer sin límite y producir picos de pérdida en entrenamientos largos.
+\end{tarjeta}
+\begin{tarjeta}{La medida}
+OLMo 2 combina QK-norm con la norma fuera del residual y reporta entrenamientos sin picos a 7 B y 13 B. También en Qwen3 y Gemma 3.
+\end{tarjeta}
+\end{columns}
+\fuente{Henry et al., 2020. Query-key normalization for transformers. Findings of EMNLP. OLMo Team, 2024. 2 OLMo 2 Furious, sección 3.1. Fichas de la galería de Raschka}
+\end{frame}
+
+% =====================================================================
+\seccion{Feed-forward y expertos}{%
+\begin{tikzpicture}[scale=0.7]
+  \foreach \i in {0,1,2,3}{\draw[white,thick,fill=white,fill opacity={\i==1 ? 0.6 : 0}] (\i*1.1,0) rectangle ++(0.8,1.6);}
+  \draw[white,thick,-{Stealth}] (1.7,-0.9)--(1.5,-0.1);
+\end{tikzpicture}}
+
+\begin{frame}[fragile]{Dos tercios del bloque son feed-forward}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\[ \text{FFN}(x)=\operatorname{GELU}(xW_1)\,W_2 \]
+\[ \text{SwiGLU}(x)=\big(\operatorname{SiLU}(xW_g)\odot xW_u\big)\,W_d \]
+\centering{\small $H=4d$ frente a $H\approx\tfrac{8}{3}d$}
+\begin{codigo}
+def swiglu(x, Wg, Wu, Wd):
+    return (silu(x @ Wg) * (x @ Wu)) @ Wd
+\end{codigo}
+\column{0.46\textwidth}
+\begin{tarjeta}{El experimento}
+Shazeer compara variantes GLU en T5 con el mismo número de parámetros. SwiGLU y GEGLU dan mejor perplejidad y mejores resultados en GLUE.
+\end{tarjeta}
+\begin{tarjeta}{La cuenta}
+Tres matrices en vez de dos, así que $H$ baja a $\frac{2}{3}$ de $4d$. Llama 3 8B usa 14 336 en vez de 16 384.
+\end{tarjeta}
+\end{columns}
+\fuente{Shazeer, 2020. GLU variants improve transformer. Hendrycks y Gimpel, 2016, GELU. Grattafiori et al., 2024}
+\end{frame}
+
+\begin{frame}{Mixture of experts. Más parámetros, mismos FLOPs}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\centering
+\begin{tikzpicture}[every node/.style={font=\scriptsize}]
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=14mm,minimum height=6mm] (x) at (0,0) {token $x$};
+  \node[draw=ldrorange,fill=white,minimum width=14mm,minimum height=6mm] (r) at (0,1.2) {router};
+  \foreach \i/\c in {0/white,1/ldrsky,2/white,3/ldrsky,4/white,5/white}{
+    \node[draw=ldrnavy,fill=\c,minimum width=7mm,minimum height=12mm] (e\i) at (-2.2+\i*0.9,3) {$E_{\i}$};
+    \draw[ldrline] (r)--(e\i);}
+  \draw[-{Stealth},ldrnavy,thick] (r)--(e1); \draw[-{Stealth},ldrnavy,thick] (r)--(e3);
+  \draw[-{Stealth},ldrnavy] (x)--(r);
+  \node[above=1mm of e1,color=ldrnavy] {0,6}; \node[above=1mm of e3,color=ldrnavy] {0,4};
+\end{tikzpicture}
+\[ y=\sum_{i\in\text{top-}k} p_i(x)\,E_i(x) \]
+\column{0.46\textwidth}
+\begin{tarjeta}{Switch Transformer}
+Con top-1 y el mismo cómputo por token, hasta 7 veces más rápido en alcanzar la calidad de T5-Base.
+\end{tarjeta}
+\begin{tarjeta}{Lo que cuesta}
+Toda la memoria de los expertos. El balanceo de carga es heurístico. La infraestructura es compleja.
+\end{tarjeta}
+\end{columns}
+\fuente{Shazeer et al., 2017. Outrageously large neural networks. ICLR. Fedus, Zoph y Shazeer, 2022. Switch transformers. JMLR. Lepikhin et al., 2020, GShard}
+\end{frame}
+
+\begin{frame}{Cómo enrutan los modelos abiertos}
+\centering
+\small
+\begin{tabular}{@{}lrrrl@{}}
+\toprule
+\textbf{Modelo} & \textbf{Expertos} & \textbf{Activos} & \textbf{Compartidos} & \textbf{Año} \\
+\midrule
+Switch Transformer & 64 & 1 & 0 & 2021 \\
+Mixtral 8x7B & 8 & 2 & 0 & 2024 \\
+DeepSeek V3 & 256 & 8 & 1 & 2024 \\
+Llama 4 Maverick & 128 & 1 & 1 & 2025 \\
+Qwen3 235B-A22B & 128 & 8 & 0 & 2025 \\
+GPT-OSS 120B & 128 & 4 & 0 & 2025 \\
+\bottomrule
+\end{tabular}
+\vspace{1mm}
+\begin{columns}[T]
+\column{0.47\textwidth}
+\begin{tarjeta}{Expertos finos}
+Expertos pequeños y más activos. Más combinaciones con el mismo cómputo.
+\end{tarjeta}
+\column{0.47\textwidth}
+\begin{tarjeta}{Experto compartido}
+Siempre encendido. Absorbe lo común y deja especializarse a los demás.
+\end{tarjeta}
+\end{columns}
+\fuente{Fedus et al., 2022. Jiang et al., 2024, Mixtral. DeepSeek-AI, 2024, V3. Dai et al., 2024, DeepSeekMoE. Meta, 2025, Llama 4. Yang et al., 2025, Qwen3. OpenAI, 2025, gpt-oss. Tabla siguiendo CS336, lección 4}
+\end{frame}
+
+\begin{frame}[fragile]{El router y su problema}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{codigo}
+def enrutador_topk(x, W_r, k):
+    logits = x @ W_r
+    idx = np.argsort(-logits, axis=-1)[:, :k]
+    p = np.take_along_axis(logits, idx, -1)
+    p = np.exp(p - p.max(-1, keepdims=True))
+    return idx, p / p.sum(-1, keepdims=True)
+\end{codigo}
+\begin{tarjeta}{Colapso}
+Sin corrección, unos pocos expertos reciben casi todos los tokens y el resto no aprende.
+\end{tarjeta}
+\column{0.46\textwidth}
+\begin{tarjeta}{Pérdida auxiliar}
+Switch penaliza la diferencia entre la fracción de tokens enviada a cada experto y su probabilidad media.
+\end{tarjeta}
+\begin{tarjeta}{Sin pérdida auxiliar}
+DeepSeek V3 añade un sesgo por experto ajustado en línea según la carga. No toca el gradiente de la tarea. En local, Qwen3 30B-A3B y GPT-OSS 20B.
+\end{tarjeta}
+\end{columns}
+\fuente{Fedus et al., 2022, sección 2.2. DeepSeek-AI, 2024, V3, sección 2.1.2. Wang et al., 2024, auxiliary-loss-free load balancing}
+\end{frame}
+
+% =====================================================================
+\seccion{Más allá de la atención completa}{%
+\begin{tikzpicture}[scale=0.5]
+  \foreach \i in {0,...,5}\foreach \j in {0,...,\i}{\pgfmathparse{\i-\j<3 ? 0.9 : 0.25}\fill[white,opacity=\pgfmathresult] (\j,-\i) rectangle ++(0.9,-0.9);}
+\end{tikzpicture}}
+
+\begin{frame}{Ventana deslizante}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\centering
+\begin{tikzpicture}[scale=0.55]
+  \foreach \i in {0,...,7}\foreach \j in {0,...,\i}{
+    \pgfmathparse{\i-\j<3 ? "ldrnavy" : "ldrsky"}\edef\col{\pgfmathresult}
+    \fill[\col] (\j,-\i) rectangle ++(0.92,-0.92);}
+  \node[font=\scriptsize\color{ldrgrey}] at (4,-9) {ventana de 3. La cache se queda en 3 tokens por capa};
+\end{tikzpicture}
+\column{0.46\textwidth}
+\begin{tarjeta}{La apuesta}
+Lo cercano importa más. Suena a la convolución de la clase 1. Las capas se apilan y el alcance crece con la profundidad.
+\end{tarjeta}
+\begin{tarjeta}{La receta actual}
+Intercalar. Gemma 3 pone cinco capas locales con ventana de 1024 por cada global. Mistral 7B usó ventana de 4096 en todas.
+\end{tarjeta}
+\end{columns}
+\fuente{Beltagy, Peters y Cohan, 2020. Longformer. Child et al., 2019. Jiang et al., 2023, Mistral 7B. Gemma Team, 2025, Gemma 3, sección 2}
+\end{frame}
+
+\begin{frame}{Qué compra intercalar}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=11.5cm,height=4.8cm,ybar,bar width=7mm,ylabel={\scriptsize capas por tipo},symbolic x coords={Gemma 3 27B,OLMo 3 7B,GPT-OSS 20B,Qwen3 Next 80B,Nemotron 3 Nano,Kimi Linear 48B},xtick=data,x tick label style={font=\scriptsize,rotate=15,anchor=north east},y tick label style={font=\scriptsize},ymin=0,legend style={draw=none,font=\scriptsize,at={(0.98,0.98)},anchor=north east},nodes near coords,every node near coord/.append style={font=\tiny}]
+\addplot[fill=ldrnavy,draw=none] coordinates {(Gemma 3 27B,10) (OLMo 3 7B,8) (GPT-OSS 20B,12) (Qwen3 Next 80B,12) (Nemotron 3 Nano,6) (Kimi Linear 48B,7)}; \addlegendentry{atención global}
+\addplot[fill=ldrorange,draw=none] coordinates {(Gemma 3 27B,52) (OLMo 3 7B,24) (GPT-OSS 20B,12) (Qwen3 Next 80B,36) (Nemotron 3 Nano,23) (Kimi Linear 48B,20)}; \addlegendentry{local, lineal o Mamba}
+\end{axis}
+\end{tikzpicture}
+\begin{nota}[Lectura]
+Entre una de cada dos y una de cada seis capas mira todo el contexto. El resto es barato. La cache por token de Kimi Linear es 7,9 KiB frente a 128 de Llama 3 8B.
+\end{nota}
+\fuente{Mezcla de capas según las fichas de la LLM Architecture Gallery de Sebastian Raschka}
+\end{frame}
+
+\begin{frame}{Atención lineal. Quitar el softmax cambia el orden}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\[ \underbrace{(QK^{\top})V}_{O(T^2 d)}\quad\longrightarrow\quad \underbrace{Q\,(K^{\top}V)}_{O(T d^2)} \]
+\vspace{2mm}
+\[ S_t=S_{t-1}+k_t v_t^{\top}\qquad o_t=S_t^{\top}q_t \]
+\begin{tarjeta}{Dualidad}
+Forma paralela para entrenar, forma recurrente para generar. La cache es una matriz $d\times d$ fija, no crece con $T$.
+\end{tarjeta}
+\column{0.46\textwidth}
+\begin{tarjeta}{Lo que se pierde}
+Sin softmax no hay selección nítida. La memoria se satura. Mamba-2 y DeltaNet añaden puertas y una regla de borrado.
+\end{tarjeta}
+\begin{tarjeta}{DeltaNet con puertas}
+$S_t=\alpha_t S_{t-1}+\beta_t\,k_t(v_t-S_{t-1}^{\top}k_t)^{\top}$. Olvida con $\alpha$ y corrige el error de lo que ya guardó.
+\end{tarjeta}
+\end{columns}
+\fuente{Katharopoulos et al., 2020. Transformers are RNNs. ICML. Gu y Dao, 2023, Mamba. Dao y Gu, 2024, Mamba-2. Yang et al., 2024, Gated DeltaNet. Resumen siguiendo CS336, lección 4}
+\end{frame}
+
+\begin{frame}{Híbridos de 2025 y 2026}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\centering
+\begin{tikzpicture}[scale=0.8,every node/.style={font=\scriptsize}]
+  \foreach \i in {0,...,7}{
+    \pgfmathparse{int(mod(\i+1,4))}
+    \ifnum\pgfmathresult=0 \draw[ldrorange,fill=white] (\i*0.8,0) rectangle ++(0.7,0.7);
+    \else \draw[ldrnavy,fill=ldrsky] (\i*0.8,0) rectangle ++(0.7,0.7);\fi}
+  \node[below,color=ldrnavy] at (1.5,-0.1) {lineal o Mamba};
+  \node[below,color=ldrorange] at (4.8,-0.1) {atención completa};
+  \node[above,color=ldrgrey] at (3.2,0.8) {proporción 3 a 1};
+\end{tikzpicture}
+\vspace{2mm}
+\begin{tarjeta}{Por qué 3 a 1}
+Las capas de atención completa conservan la recuperación exacta de contexto. Las demás dan velocidad y contexto largo barato.
+\end{tarjeta}
+\column{0.46\textwidth}
+\begin{tarjeta}{Tres ejemplos de la galería}
+Qwen3 Next, 36 Gated DeltaNet y 12 atención. Kimi Linear, 20 Kimi Delta Attention y 7 MLA. Nemotron 3 Nano, 23 Mamba-2 y 6 GQA. xLSTM 7B no usa atención.
+\end{tarjeta}
+\end{columns}
+\fuente{Qwen Team, 2025. Moonshot AI, 2025, Kimi Linear. NVIDIA, 2025, Nemotron 3. Beck et al., 2025, xLSTM 7B. Mezclas según las fichas de la galería de Raschka}
+\end{frame}
+
+\begin{frame}{Reutilizar capas. El Transformer en bucle}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\centering
+\begin{tikzpicture}[node distance=4mm,every node/.style={font=\small}]
+  \node[draw=ldrnavy,fill=ldrsky,minimum width=30mm,minimum height=16mm] (b) {48 capas compartidas};
+  \draw[-{Stealth},ldrorange,thick] (b.east) -- ++(0.9,0) |- ([yshift=4mm]b.south east) -| ([xshift=-3mm]b.south) -- (b.south);
+  \node[right=10mm of b,font=\scriptsize\color{ldrorange},align=left] {4 pasadas\\192 aplicaciones};
+  \draw[-{Stealth},ldrnavy] ([yshift=-7mm]b.south) -- (b.south);
+  \draw[-{Stealth},ldrnavy] (b.north) -- ++(0,7mm);
+\end{tikzpicture}
+\column{0.46\textwidth}
+\begin{tarjeta}{La apuesta}
+Más cómputo por token sin más parámetros. Una puerta aprendida decide cuándo salir del bucle.
+\end{tarjeta}
+\begin{tarjeta}{El precio}
+La cache crece con las pasadas. Ouro 2,6 B guarda 1,5 MiB por token, más que modelos de 100 B.
+\end{tarjeta}
+\modelos{Ouro-Thinking 2,6 B}
+\end{columns}
+\fuente{Zhu et al., 2025. Scaling latent reasoning via looped language models (Ouro). Dehghani et al., 2019, Universal Transformers. Ficha de Ouro en la galería de Raschka}
+\end{frame}
+
+% =====================================================================
+\seccion{Contar}{%
+\begin{tikzpicture}[scale=0.8]
+  \node[font=\Huge\bfseries\color{white}] at (0,0) {$\Sigma$};
+\end{tikzpicture}}
+
+\begin{frame}[fragile]{Cuántos parámetros tiene lo que acabas de diseñar}
+\begin{columns}[T]
+\column{0.52\textwidth}
+\begin{align*}
+N &= \underbrace{|V|d}_{\text{emb}}+\underbrace{[\,|V|d\,]}_{\text{si no ata}}+d\\
+&+L\Big(\underbrace{2d^2+2d\,h_{kv}d_k}_{\text{atención}}+\underbrace{3dH}_{\text{SwiGLU}}+2d\Big)
+\end{align*}
+\begin{codigo}
+def parametros(V, d, L, h, h_kv, H, tie):
+    dk = d // h
+    attn = d*h*dk + 2*d*h_kv*dk + h*dk*d
+    ffn = 3 * d * H
+    return V*d + L*(attn + ffn + 2*d) + d + (0 if tie else V*d)
+\end{codigo}
+\column{0.44\textwidth}
+\begin{tarjeta}{Llama 3 8B}
+$|V|=128\,256$, $d=4096$, $L=32$, $h=32$, $h_{kv}=8$, $H=14\,336$, sin atar.
+\end{tarjeta}
+\begin{tarjeta}{Resultado}
+8 030 261 248. Exacto frente al checkpoint oficial. La misma fórmula vive en el constructor del laboratorio.
+\end{tarjeta}
+\end{columns}
+\fuente{Grattafiori et al., 2024, Tabla 3. Verificado con codigo/02\_bloque.py y lab/js/model.js}
+\end{frame}
+
+\begin{frame}{Pieza, problema, paper, modelo}
+\centering
+\scriptsize
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Pieza} & \textbf{Problema que resuelve} & \textbf{Quién lo midió} & \textbf{En local} \\
+\midrule
+BPE por bytes & nada fuera de vocabulario & Sennrich 2016, GPT-2 2019 & todos \\
+GQA & cache al decodificar & Ainslie 2023 & Llama 3, Qwen3 \\
+MLA & cache aún menor & DeepSeek V2 2024 & DeepSeek V3, Kimi K2 \\
+RoPE & posición relativa, extrapola & Su 2021 & Llama 3, Qwen3 \\
+Pre-norm & gradiente al inicio & Xiong 2020 & casi todos \\
+RMSNorm & tiempo de ejecución & Zhang 2019 & casi todos \\
+QK-norm & picos de pérdida & Henry 2020, OLMo 2 & OLMo, Gemma 3 \\
+SwiGLU & calidad por parámetro & Shazeer 2020 & Llama 3, Qwen3 \\
+MoE & parámetros sin FLOPs & Fedus 2022, DeepSeek 2024 & Qwen3 30B-A3B \\
+Ventana 5 a 1 & cache y contexto largo & Gemma 3 2025 & Gemma 3, OLMo 3 \\
+Híbrido lineal & contexto de un millón & Yang 2024, Qwen3 Next & Nemotron 3 Nano \\
+\bottomrule
+\end{tabular}
+\fuente{Síntesis de la clase. Asociación con modelos según la LLM Architecture Gallery de Sebastian Raschka}
+\end{frame}
+
+\begin{frame}{Para correr en casa}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{tarjeta}{Código de la clase}
+\texttt{codigo/02\_bpe.py}\\
+\texttt{codigo/02\_atencion.py}\\
+\texttt{codigo/02\_rope.py}\\
+\texttt{codigo/02\_bloque.py}
+\end{tarjeta}
+\begin{tarjeta}{Laboratorio}
+Constructor de Transformers. Cambia GQA por MLA o SwiGLU por MoE y mira la cache y los parámetros en vivo.
+\end{tarjeta}
+\column{0.46\textwidth}
+\begin{tarjeta}{Modelos locales}
+Qwen3 0,6 B para leer el código\\
+Gemma 3 270M, MQA y ventana 5 a 1\\
+Qwen3 30B-A3B o GPT-OSS 20B para MoE\\
+Nemotron 3 Nano para un híbrido Mamba
+\end{tarjeta}
+\begin{tarjeta}{Ver}
+Karpathy, Let's build GPT. CS336, lecciones 3 y 4
+\end{tarjeta}
+\end{columns}
+\fuente{Tamaños según la LLM Architecture Gallery de Sebastian Raschka}
+\end{frame}
+
+\gracias
+\end{document}

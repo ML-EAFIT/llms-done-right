@@ -1,0 +1,26 @@
+---
+// Layout del laboratorio "Crea tu propio Transformer". Comparte la barra superior con el curso
+// pero no su hoja de estilos. La aplicación se enruta por hash (#/crear, #/galeria).
+import Head from '@/components/Head.astro';
+import TopBar from '@/components/TopBar.astro';
+import '@/styles/topbar.css';
+import '@/styles/lab.css';
+
+interface Props {
+	title: string;
+	description: string;
+}
+
+const { title, description } = Astro.props;
+---
+
+<!doctype html>
+<html lang="es">
+	<head>
+		<Head title={title} description={description} />
+	</head>
+	<body>
+		<TopBar enLab />
+		<slot />
+	</body>
+</html>

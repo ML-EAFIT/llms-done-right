@@ -1,0 +1,26 @@
+---
+// Cabecera de cada página interior. Una animación de fondo, un antetítulo y el título en una o más líneas.
+import type { Anim } from '@/data/anim';
+import { url } from '@/lib/url';
+
+interface Props {
+	antetitulo: string;
+	lineas: string[];
+	anim?: Anim;
+}
+
+const { antetitulo, lineas, anim = 'mascara' } = Astro.props;
+---
+
+<header class="banner">
+	<canvas class="bg" data-anim={anim} aria-hidden="true"></canvas>
+	<div class="banner-inner">
+		<h1>
+			<small>{antetitulo}</small>
+			{lineas.map((l, i) => (i ? [<br />, l] : l))}
+		</h1>
+		<a class="back" href={url()}>
+			Portada del curso
+		</a>
+	</div>
+</header>
