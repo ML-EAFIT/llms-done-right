@@ -20,7 +20,12 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      # El repositorio usa objetos SHA-256 y actions/checkout solo entiende SHA-1.
+      # git clone detecta el formato del remoto por su cuenta.
+      - name: Clonar el repositorio
+        run: |
+          git clone --depth 1 --branch "$GITHUB_REF_NAME" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" .
+          git log -1 --format=%H
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
