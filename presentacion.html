@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crea tu propio Transformer, presentación</title>
+<style>
+:root {
+  --ivory: #faf9f5; --paper: #fff; --stage: #f3f1ea; --oat: #efede5; --line: #e6e3d8; --line2: #d5d1c4;
+  --ink: #141413; --ink2: #3d3d3a; --mute: #6b6a64; --clay: #d97757; --clay-d: #b9532f;
+  --olive: #788c5d; --heather: #9a97c9; --kraft: #d4a27f; --orange: #e0683a;
+  --serif: "Tiempos Headline", "Iowan Old Style", "Charter", "Bitstream Charter", "Linux Libertine O", "Palatino Linotype", Georgia, "DejaVu Serif", serif;
+  --sans: "Styrene B", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+/* 1rem equivale a 16 px en una pantalla de 1280 × 720 y todo escala con la ventana */
+html { font-size: min(1.25vw, 2.222vh); height: 100%; }
+body { margin: 0; height: 100%; overflow: hidden; background: var(--ivory); color: var(--ink); font-family: var(--sans); font-size: 1.25rem; line-height: 1.5; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+h1, h2, h3 { font-family: var(--serif); font-weight: 500; margin: 0; letter-spacing: -0.02em; line-height: 1.08; text-wrap: balance; }
+p { margin: 0; text-wrap: pretty; }
+em { font-style: italic; color: var(--clay-d); }
+.slide { position: absolute; inset: 0; display: none; padding: 3.6rem 5.5rem 4.6rem; flex-direction: column; }
+.slide.on { display: flex; }
+.eyebrow { font-size: .95rem; letter-spacing: .12em; text-transform: uppercase; color: var(--clay-d); font-weight: 600; margin-bottom: 1rem; }
+h1 { font-size: 5.6rem; }
+h2 { font-size: 3.2rem; max-width: 22em; }
+.lead { font-size: 1.6rem; color: var(--ink2); max-width: 34em; margin-top: 1.3rem; line-height: 1.45; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; flex: 1; min-height: 0; margin-top: 1.7rem; align-items: stretch; }
+.cols.wide-r { grid-template-columns: .8fr 1.2fr; }
+.cols.three { grid-template-columns: repeat(3, 1fr); gap: 1.6rem; }
+.cols.four { grid-template-columns: repeat(4, 1fr); gap: 1.4rem; align-items: start; }
+.col { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.anim { flex: 1; min-height: 0; background: var(--stage); border: 1px solid var(--line); border-radius: 1.1rem; position: relative; overflow: hidden; }
+.anim canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.cap { font-size: 1.05rem; color: var(--mute); margin-top: .7rem; }
+ul.pts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1rem; justify-content: center; flex: 1; }
+ul.pts li { padding-left: 1.6rem; border-left: .22rem solid var(--clay); font-size: 1.25rem; line-height: 1.38; color: var(--ink2); }
+ul.pts li b { display: block; font-family: var(--serif); font-weight: 500; font-size: 1.65rem; color: var(--ink); letter-spacing: -0.01em; margin-bottom: .1rem; }
+.card { background: var(--paper); border: 1px solid var(--line); border-radius: 1.1rem; padding: 1.6rem 1.7rem; }
+.card h3 { font-size: 2rem; margin-bottom: .6rem; }
+.card p { font-size: 1.2rem; color: var(--ink2); line-height: 1.45; }
+.card .n { font-family: var(--serif); font-style: italic; color: var(--clay-d); font-size: 1.3rem; display: block; margin-bottom: .5rem; }
+.card .sw { display: inline-block; width: 2.6rem; height: .5rem; border-radius: .25rem; margin-bottom: 1rem; }
+.tile { background: var(--paper); border: 1px solid var(--line); border-radius: 1rem; padding: 1.3rem 1.4rem; }
+.tile span { display: block; font-size: 1rem; color: var(--mute); }
+.tile b { display: block; font-family: var(--serif); font-weight: 500; font-size: 3.1rem; line-height: 1.1; letter-spacing: -0.02em; margin: .25rem 0 .2rem; font-variant-numeric: tabular-nums lining-nums; }
+.tile small { display: block; font-size: 1.05rem; color: var(--ink2); line-height: 1.35; }
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.2rem; margin-top: 2rem; }
+.note { margin-top: auto; padding-top: 1.4rem; font-size: 1.25rem; color: var(--ink2); max-width: 46em; }
+.note b { color: var(--ink); }
+.section { justify-content: center; background: var(--ink); color: var(--ivory); }
+.section h2 { font-size: 5rem; }
+.section .eyebrow { color: var(--clay); }
+.section .lead { color: #c9c7bd; }
+.cover { padding: 0; flex-direction: row; }
+.cover .txt { flex: 0 0 46%; padding: 5rem 2rem 5rem 5.5rem; display: flex; flex-direction: column; justify-content: center; }
+.cover .city { flex: 1; position: relative; background: var(--stage); border-left: 1px solid var(--line); }
+.cover .city canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+.live { flex: 1; min-height: 0; margin-top: 1.6rem; border: 1px solid var(--line2); border-radius: 1rem; overflow: hidden; position: relative; background: var(--stage); box-shadow: 0 2rem 4rem -3rem rgba(20, 20, 19, .5); }
+.live iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; }
+table.cmp { border-collapse: collapse; width: 100%; margin-top: 2rem; font-size: 1.3rem; }
+table.cmp th { text-align: left; font-family: var(--serif); font-weight: 500; font-size: 1.7rem; padding: 0 1.5rem .8rem 0; border-bottom: 2px solid var(--ink); }
+table.cmp td { padding: .85rem 1.5rem .85rem 0; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--ink2); width: 50%; }
+.flow { display: flex; align-items: stretch; gap: .8rem; margin-top: 2.4rem; }
+.flow div { flex: 1; background: var(--paper); border: 1px solid var(--line); border-top: .4rem solid var(--c, var(--clay)); border-radius: .9rem; padding: 1.1rem 1.2rem; }
+.flow div b { display: block; font-family: var(--serif); font-weight: 500; font-size: 1.6rem; margin-bottom: .3rem; }
+.flow div span { font-size: 1.08rem; color: var(--ink2); line-height: 1.35; display: block; }
+.flow i { align-self: center; font-style: normal; color: var(--mute); font-size: 1.6rem; }
+.btn { display: inline-block; margin-top: 2rem; padding: .9rem 1.6rem; border-radius: .7rem; background: var(--ink); color: var(--ivory); text-decoration: none; font-weight: 600; font-size: 1.25rem; }
+.btn:hover { background: var(--clay-d); }
+.bar { position: fixed; left: 0; right: 0; bottom: 0; height: 3.2rem; display: flex; align-items: center; padding: 0 1.4rem 0 5.5rem; font-size: .95rem; color: var(--mute); z-index: 5; pointer-events: none; }
+.bar > * { pointer-events: auto; }
+.bar .sp { flex: 1; }
+.bar button { font: inherit; width: 2.4rem; height: 2.4rem; border-radius: 50%; border: 1px solid var(--line2); background: var(--paper); color: var(--ink); cursor: pointer; margin-left: .5rem; font-size: 1.1rem; }
+.bar button:hover { border-color: var(--ink); }
+.bar.dark { color: #a3a196; }
+.prog { position: fixed; left: 0; top: 0; height: .3rem; background: var(--clay); z-index: 6; transition: width .25s; }
+@media print { .slide { position: relative; display: flex; height: 100vh; page-break-after: always; } .bar, .prog { display: none; } body { overflow: visible; } }
+</style>
+</head>
+<body>
+<div class="prog" id="prog"></div>
+
+<section class="slide cover">
+  <div class="txt">
+    <p class="eyebrow">Proyecto de hackatón</p>
+    <h1>Crea tu propio <em>Transformer</em></h1>
+    <p class="lead">Un laboratorio en el navegador para construir la arquitectura pieza a pieza, ver cuánto pesa y recorrer en 3D 138 modelos reales.</p>
+  </div>
+  <div class="city"><canvas id="cityCanvas"></canvas></div>
+</section>
+
+<section class="slide">
+  <p class="eyebrow">Parte 1, qué significa Transformer</p>
+  <h2>Una máquina que predice la siguiente pieza de texto</h2>
+  <div class="cols">
+    <div class="col"><ul class="pts">
+      <li><b>Lee toda la frase a la vez</b>No avanza palabra por palabra como las redes anteriores, y por eso se entrena en paralelo y escala.</li>
+      <li><b>Nació en 2017</b>En el artículo «Attention Is All You Need», pensado para traducir. Hoy es la base de GPT, Claude, Llama o Gemini.</li>
+      <li><b>Transforma vectores</b>Cada capa toma la representación de cada token y la convierte en otra un poco más rica en contexto. De ahí el nombre.</li>
+    </ul></div>
+    <div class="col"><div class="anim"><canvas data-concept="output"></canvas></div><p class="cap">Del último vector sale una probabilidad para cada token posible, y se elige uno.</p></div>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="eyebrow">Parte 1, primer paso</p>
+  <h2>El texto se convierte en números</h2>
+  <div class="cols">
+    <div class="col"><div class="anim"><canvas data-concept="tokens"></canvas></div><p class="cap"><b>Tokens.</b> La frase se trocea en piezas de un vocabulario fijo. Cada pieza es un número entero.</p></div>
+    <div class="col"><div class="anim"><canvas data-concept="embed"></canvas></div><p class="cap"><b>Embeddings.</b> Cada token se cambia por un vector: su significado en coordenadas.</p></div>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="eyebrow">Parte 1, la idea clave</p>
+  <h2>Attention: cada token mira a los demás</h2>
+  <div class="cols wide-r">
+    <div class="col"><ul class="pts">
+      <li><b>Una pregunta</b>Cada token pregunta a los anteriores quién tiene información útil para él.</li>
+      <li><b>Un reparto</b>Reparte su attention con pesos que suman uno y mezcla lo que recibe.</li>
+      <li><b>Muchas heads</b>Varias attentions en paralelo buscan relaciones distintas: sujeto y verbo, pronombres, estilo.</li>
+    </ul></div>
+    <div class="col"><div class="anim"><canvas data-concept="attn"></canvas></div><p class="cap">Así «estaba» sabe que el sujeto es «gato» aunque haya palabras por medio.</p></div>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="eyebrow">Parte 1, el bloque</p>
+  <h2>Un bloque sencillo, repetido muchas veces</h2>
+  <div class="flow">
+    <div style="--c: var(--heather)"><b>Normalizar</b><span>Mantiene los números en una escala estable.</span></div><i>→</i>
+    <div style="--c: var(--orange)"><b>Attention</b><span>El token recoge contexto de los demás.</span></div><i>→</i>
+    <div style="--c: var(--kraft)"><b>Feed-forward</b><span>El token procesa por su cuenta lo que ha visto.</span></div><i>→</i>
+    <div style="--c: var(--ink2)"><b>Sumar</b><span>El resultado se añade al residual stream sin borrar lo anterior.</span></div>
+  </div>
+  <div class="cols" style="margin-top:1.6rem">
+    <div class="col"><div class="anim"><canvas data-concept="residual"></canvas></div><p class="cap">GPT-2 repite este bloque 12 veces. Los modelos actuales, entre 30 y más de 100.</p></div>
+    <div class="col"><div class="anim"><canvas data-concept="ffn"></canvas></div><p class="cap">En el feed-forward vive la mayor parte de los parámetros.</p></div>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="eyebrow">Parte 2, deep learning</p>
+  <h2>Nadie escribe las reglas: la red las aprende de ejemplos</h2>
+  <div class="cols wide-r">
+    <div class="col"><ul class="pts">
+      <li><b>1. Predecir</b>Se oculta el siguiente token de un texto real y el modelo apuesta cuál es.</li>
+      <li><b>2. Medir el error</b>Cuanta menos probabilidad dio al token correcto, mayor es el error.</li>
+      <li><b>3. Ajustar</b>El gradient descent mueve cada parámetro un poco en la dirección que reduce el error.</li>
+    </ul></div>
+    <div class="col"><div class="anim"><canvas id="trainCanvas"></canvas></div><p class="cap">Un Transformer es una red neuronal profunda: muchas capas con millones de parámetros que empiezan al azar. Repetido miles de millones de veces, el error baja y aparece el lenguaje.</p></div>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="eyebrow">Parte 2, deep learning a escala</p>
+  <h2>La misma receta, casi dos mil veces más grande en siete años</h2>
+  <div class="tiles">
+    <div class="tile"><span>2019, GPT-2 XL</span><b>1,5</b><small>mil millones de parámetros</small></div>
+    <div class="tile"><span>2024, Llama 3</span><b>8</b><small>mil millones de parámetros</small></div>
+    <div class="tile"><span>2024, DeepSeek V3</span><b>671</b><small>mil millones de parámetros</small></div>
+    <div class="tile"><span>2026, Kimi K3</span><b>2,8</b><small>billones de parámetros</small></div>
+  </div>
+  <div class="cols" style="margin-top:1.4rem; flex:0 0 auto; align-items:start">
+    <div class="card"><span class="sw" style="background:var(--kraft)"></span><h3>Mixture of Experts</h3><p>Se guardan muchísimos parámetros, pero cada token solo usa unos pocos expertos. Más conocimiento con el mismo cómputo.</p></div>
+    <div class="card"><span class="sw" style="background:var(--orange)"></span><h3>GQA y MLA</h3><p>Las heads comparten o comprimen keys y values para que la KV cache no se dispare con contextos largos.</p></div>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="eyebrow">Parte 3, el proyecto</p>
+  <h2>Tres formas de entender una arquitectura</h2>
+  <div class="cols three" style="align-items:stretch">
+    <div class="card"><span class="n">01</span><h3>Constructor</h3><p>Cambias vocabulario, attention, normalización, feed-forward o profundidad. El modelo se redibuja en 3D y se recalculan tamaño, memoria, capacidades y en qué dispositivo cabe.</p></div>
+    <div class="card"><span class="n">02</span><h3>Galería 3D</h3><p>Las 138 arquitecturas de la LLM Architecture Gallery de Sebastian Raschka como una ciudad. La altura son las capas, el grosor los parámetros y el color el tipo de capa.</p></div>
+    <div class="card"><span class="n">03</span><h3>Aprende</h3><p>Trece conceptos con animación propia, de los tokens a la quantization, y un glosario de las técnicas que aparecen en los modelos reales.</p></div>
+  </div>
+  <p class="note">Inspirado en bbycroft.net/llm de Brendan Bycroft y en la galería de Sebastian Raschka.</p>
+</section>
+
+<section class="slide" style="padding-top:2.6rem">
+  <p class="eyebrow">Parte 3, demostración en vivo</p>
+  <h2 style="font-size:2.6rem">Cambia una pieza y mira qué pasa</h2>
+  <div class="live" data-src="index.html#/crear"></div>
+</section>
+
+<section class="slide">
+  <p class="eyebrow">Parte 3, especificaciones técnicas</p>
+  <h2>Hecho a mano, sin una sola librería</h2>
+  <div class="tiles">
+    <div class="tile"><span>Dependencias</span><b>0</b><small>HTML, CSS y JavaScript puros. Sin compilación ni servidor.</small></div>
+    <div class="tile"><span>Código propio</span><b>2 136</b><small>líneas, unos 180 kB, más 100 kB de datos.</small></div>
+    <div class="tile"><span>Modelos reales</span><b>138</b><small>de 54 organizaciones y 12 países, de 2019 a 2026.</small></div>
+    <div class="tile"><span>Capas dibujadas</span><b>7 143</b><small>en una ciudad 3D navegable.</small></div>
+  </div>
+  <div class="cols three" style="margin-top:1.4rem; align-items:start; flex:0 0 auto">
+    <div class="card"><h3>Motor 3D propio</h3><p>WebGL2 directo: cubos instanciados, cámara orbital, selección por rayos y calidad adaptable.</p></div>
+    <div class="card"><h3>Cálculo real</h3><p>Parámetros, KV cache, memoria, cómputo, hardware y coste de entrenamiento según las piezas.</p></div>
+    <div class="card"><h3>Abrir y usar</h3><p>Funciona con doble clic y sin conexión. Cada diseño se comparte con un enlace.</p></div>
+  </div>
+  <p class="note">Parámetros exactos, comprobados con GPT-2 y Llama 3. Capacidades y costes son estimaciones. <a href="index.html#/crear" style="color:var(--clay-d)">Abrir el constructor →</a></p>
+</section>
+
+<div class="bar" id="bar">
+  <span>Crea tu propio Transformer</span><span class="sp"></span><span id="count"></span>
+  <button id="prev" aria-label="Anterior">←</button><button id="next" aria-label="Siguiente">→</button>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/model.js"></script>
+<script src="js/concepts.js"></script>
+<script src="js/gallery.js"></script>
+<script>
+(function () {
+  'use strict';
+  const slides = [...document.querySelectorAll('.slide')], $ = id => document.getElementById(id);
+  let cur = -1;
+  document.querySelectorAll('canvas[data-concept]').forEach(cv => Concepts.mount(cv, cv.dataset.concept));
+  try { Gallery.initHero($('cityCanvas')); } catch (e) { console.error(e); }
+
+  function fitLive(el) { const f = el.firstChild; if (!f) return; const k = el.clientWidth / 1440; f.style.width = '1440px'; f.style.height = Math.round(el.clientHeight / k) + 'px'; f.style.transform = 'scale(' + k + ')'; }
+  function go(i) {
+    i = Math.max(0, Math.min(slides.length - 1, i)); if (i === cur) return; cur = i;
+    slides.forEach((s, j) => s.classList.toggle('on', j === cur));
+    $('prog').style.width = ((cur + 1) / slides.length * 100) + '%'; $('count').textContent = (cur + 1) + ' de ' + slides.length;
+    $('bar').classList.toggle('dark', slides[cur].classList.contains('section'));
+    // Las demostraciones en vivo solo existen mientras su diapositiva está en pantalla
+    document.querySelectorAll('.live').forEach(el => {
+      const on = el.closest('.slide') === slides[cur];
+      if (on && !el.firstChild) { const f = document.createElement('iframe'); f.src = el.dataset.src; f.title = 'Demostración'; el.appendChild(f); fitLive(el); } else if (!on) el.innerHTML = '';
+    });
+    if (cur === 0) Gallery.showHero(); else Gallery.hideHero();
+    history.replaceState(null, '', '#' + (cur + 1));
+  }
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { go(cur + 1); e.preventDefault(); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { go(cur - 1); e.preventDefault(); }
+    else if (e.key === 'Home') go(0); else if (e.key === 'End') go(slides.length - 1);
+    else if (e.key === 'f' || e.key === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); }
+  });
+  $('next').addEventListener('click', () => go(cur + 1)); $('prev').addEventListener('click', () => go(cur - 1));
+  window.addEventListener('resize', () => document.querySelectorAll('.live').forEach(fitLive));
+  // Si se pulsa una torre de la portada, se abre su ficha en la aplicación
+  window.addEventListener('hashchange', () => { if (location.hash.indexOf('#/') === 0) location.href = 'index.html' + location.hash; });
+
+  // Animación del entrenamiento: el error baja a medida que se ajustan los parámetros
+  (function () {
+    const cv = $('trainCanvas'), g = cv.getContext('2d');
+    const loss = x => 0.12 + 0.8 * Math.exp(-3.4 * x) + 0.035 * Math.sin(x * 46) * Math.exp(-1.5 * x);
+    function draw(ts) {
+      requestAnimationFrame(draw); if (!cv.offsetParent) return;
+      const r = cv.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2), W = Math.round(r.width * d), H = Math.round(r.height * d);
+      if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+      const u = r.width / 100, fs = Math.max(11, u * 2.6); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, r.width, r.height);
+      const x0 = u * 12, x1 = r.width - u * 8, y0 = r.height - u * 12, y1 = u * 12, X = x => x0 + (x1 - x0) * x, Y = v => y0 - (y0 - y1) * v;
+      g.strokeStyle = '#d5d1c4'; g.lineWidth = 1; g.beginPath(); g.moveTo(x0, y1); g.lineTo(x0, y0); g.lineTo(x1, y0); g.stroke();
+      g.fillStyle = '#6b6a64'; g.font = fs + 'px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('pasos de entrenamiento', (x0 + x1) / 2, y0 + fs * 2);
+      g.save(); g.translate(x0 - fs * 1.4, (y0 + y1) / 2); g.rotate(-Math.PI / 2); g.fillText('error al predecir', 0, 0); g.restore();
+      const p = (ts / 1000 % 7) / 5.5, pp = Math.min(1, p);
+      g.strokeStyle = '#e6e3d8'; g.lineWidth = 2; g.beginPath(); for (let i = 0; i <= 200; i++) { const x = i / 200; i ? g.lineTo(X(x), Y(loss(x))) : g.moveTo(X(x), Y(loss(x))); } g.stroke();
+      g.strokeStyle = '#141413'; g.lineWidth = Math.max(2, u * 0.5); g.lineJoin = 'round'; g.beginPath(); for (let i = 0; i <= 200 * pp; i++) { const x = i / 200; i ? g.lineTo(X(x), Y(loss(x))) : g.moveTo(X(x), Y(loss(x))); } g.stroke();
+      g.fillStyle = '#d97757'; g.beginPath(); g.arc(X(pp), Y(loss(pp)), Math.max(5, u * 1.3), 0, 7); g.fill();
+      g.fillStyle = '#141413'; g.textAlign = 'left'; g.font = '500 ' + fs * 1.5 + 'px Georgia, serif';
+      g.fillText(pp < 0.12 ? 'Al principio responde al azar' : pp < 0.5 ? 'Aprende las palabras frecuentes' : pp < 0.85 ? 'Aprende gramática y hechos' : 'Escribe con sentido', x0 + u * 14, y1 + fs * 1.2);
+    }
+    requestAnimationFrame(draw);
+  })();
+
+  const h = parseInt(location.hash.slice(1), 10); go(h > 0 ? h - 1 : 0);
+})();
+</script>
+</body>
+</html>

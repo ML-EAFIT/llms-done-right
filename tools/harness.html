@@ -1,0 +1,15 @@
+<!doctype html><meta charset="utf-8"><style>html,body{margin:0;height:100%;overflow:hidden}iframe{border:0;width:100%;height:100%}#e{position:fixed;left:0;top:0;z-index:9;background:#b00020;color:#fff;font:12px monospace;white-space:pre-wrap;max-width:100%}</style>
+<div id="e"></div><iframe id="f"></iframe>
+<script>
+const q = new URLSearchParams(location.search), f = document.getElementById('f'), wait = +(q.get('wait') || 3500);
+f.src = '/index.html?debug' + (q.get('h') || '#/inicio');
+const img = new Image(); img.src = '/slow?ms=' + wait; document.body.appendChild(img); img.style.display = 'none';
+f.addEventListener('load', () => {
+  const w = f.contentWindow;
+  w.addEventListener('error', e => { document.getElementById('e').textContent += e.message + ' @' + e.lineno + '\n'; });
+  // El compositor sin interfaz no captura WebGL: se copia cada lienzo a una imagen justo antes de la captura.
+  setTimeout(() => { (w.__scenes || []).forEach(s => { if (!s.running) return; const c = s.canvas, im = new Image(); im.src = c.toDataURL(); im.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none'; c.parentNode.insertBefore(im, c.nextSibling); }); }, wait - 1800);
+  const acts = q.getAll('act');
+  acts.forEach((a, i) => setTimeout(() => { try { new Function('w', 'document', a)(w, w.document); } catch (e) { document.getElementById('e').textContent += 'ACT ' + e.message + '\n'; } }, 700 + i * 600));
+});
+</script>
