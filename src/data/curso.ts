@@ -4,7 +4,7 @@
 export const CURSO = {
 	nombre: 'LLMs Done Right',
 	autor: 'Jerónimo Hoyos Botero',
-	repositorio: 'https://github.com/JeroHoyos/llms-done-right',
+	repositorio: 'https://github.com/ML-EAFIT/llms-done-right',
 	anio: 2026,
 	description:
 		'Seminario de seis clases sobre modelos de lenguaje. Los fundamentos para construir un modelo desde cero y entender los actuales, con cada dato citado de su paper.',
