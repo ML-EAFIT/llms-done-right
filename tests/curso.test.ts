@@ -1,63 +1,40 @@
-// Integridad del contenido. Lo que una persona puede romper al editar una clase a mano.
+// Integridad del contenido. Lo que una persona puede romper al agregar o cambiar una clase a mano.
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { CLASES } from '@/data/clases';
-import { PAPERS_CLAVE } from '@/data/curso';
-import { GALERIA, formatoParametros, modelo } from '@/lib/galeria';
+import galeria from '@/data/galeria.json';
 
 const raiz = path.resolve(import.meta.dirname, '..');
-const leer = (...p: string[]) => fs.readFileSync(path.join(raiz, ...p), 'utf8');
+const existe = (...p: string[]) => fs.existsSync(path.join(raiz, ...p));
 
 describe('clases', () => {
-	it('son seis, en orden', () =>
-		expect(CLASES.map((c) => c.num)).toEqual(['01', '02', '03', '04', '05', '06']));
-
-	it.each(CLASES.map((c) => [c.num, c] as const))('la %s tiene texto, referencias y PDF', (num) => {
-		for (const f of ['Contenido.astro', 'Referencias.astro'])
-			expect(fs.existsSync(path.join(raiz, 'src/clases', num, f))).toBe(true);
-		expect(fs.existsSync(path.join(raiz, 'public/clases', num, 'slides.pdf'))).toBe(true);
+	it('van en orden y sin repetir', () => {
+		const nums = CLASES.map((c) => c.num);
+		expect(nums).toEqual([...new Set(nums)].sort());
 	});
 
-	it.each(CLASES.map((c) => [c.num, c] as const))('la %s solo enlaza scripts que existen', (_, c) => {
-		const enTexto = [...leer('src/clases', c.num, 'Contenido.astro').matchAll(/codigo\/([\w.]+\.py)/g)].map(
-			(m) => m[1],
-		);
-		for (const s of [...c.scripts, ...enTexto])
-			expect(fs.existsSync(path.join(raiz, 'codigo', s)), s).toBe(true);
-	});
+	it.each(CLASES.map((c) => [c.num, c] as const))(
+		'la %s tiene portada, referencias y PDF si no está en preparación',
+		(num, c) => {
+			expect(existe('src/assets/portadas', `${num}.png`), 'portada').toBe(true);
+			expect(existe('src/clases', num, 'Referencias.astro'), 'referencias').toBe(true);
+			expect(existe('public/clases', num, 'slides.pdf'), 'PDF').toBe(c.laminas !== null);
+		},
+	);
 
-	it.each(CLASES.map((c) => [c.num, c] as const))('la %s solo cita referencias que existen', (num) => {
-		const refs = leer('src/clases', num, 'Referencias.astro');
-		const ids = [...refs.matchAll(/ref-(\d+)`/g)].map((m) => Number(m[1]));
-		expect(ids, 'numeración seguida').toEqual(ids.map((_, i) => i + 1));
-		const citas = [...leer('src/clases', num, 'Contenido.astro').matchAll(/href="#ref-(\d+)"/g)].map((m) =>
-			Number(m[1]),
-		);
-		for (const n of citas) expect(ids).toContain(n);
-	});
-
-	it('cada modelo citado tiene ficha en la galería de Raschka', () => {
-		for (const c of CLASES) for (const s of c.modelos) expect(() => modelo(s)).not.toThrow();
+	it('no quedan PDF ni referencias de clases que no están en la lista', () => {
+		const nums = new Set<string>(CLASES.map((c) => c.num));
+		for (const dir of ['public/clases', 'src/clases'])
+			for (const d of fs.readdirSync(path.join(raiz, dir))) expect(nums.has(d), `${dir}/${d}`).toBe(true);
 	});
 });
 
-describe('portada', () => {
-	it('los papers clave apuntan a una clase', () => {
-		for (const p of PAPERS_CLAVE) expect(CLASES.map((c) => c.num)).toContain(p.clase);
-	});
-});
-
-describe('galería', () => {
-	it('tiene 138 fichas con slug único', () => {
-		expect(GALERIA).toHaveLength(138);
-		expect(new Set(GALERIA.map((m) => m.slug)).size).toBe(138);
-	});
-	it('formatea tamaños con coma decimal', () => {
-		expect(formatoParametros(1557611200)).toBe('1,6 B');
-		expect(formatoParametros(671e9)).toBe('671 B');
-		expect(formatoParametros(1.04e12)).toBe('1,0 T');
-		expect(formatoParametros(596049920)).toBe('596 M');
+describe('ciudad', () => {
+	it('tiene 138 modelos con slug único', () => {
+		const slugs = (galeria as { slug: string }[]).map((m) => m.slug);
+		expect(slugs).toHaveLength(138);
+		expect(new Set(slugs).size).toBe(138);
 	});
 });

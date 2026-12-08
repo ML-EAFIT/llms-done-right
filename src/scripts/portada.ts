@@ -1,8 +1,8 @@
-// La ciudad 3D de la cabecera de la portada es la misma del laboratorio.
-// Un clic en una torre cambia el hash a #/galeria?m=... y aquí se abre su ficha en el laboratorio.
+// La ciudad 3D de la cabecera de la portada es la misma de la página de la ciudad.
+// Un clic en una torre cambia el hash a #/galeria?m=... y aquí se abre su ficha en la página de la ciudad.
 import '@/lab/ciudad.js';
 
-const LAB = import.meta.env.BASE_URL.replace(/\/?$/, '/') + 'lab/';
+const CIUDAD = import.meta.env.BASE_URL.replace(/\/?$/, '/') + 'ciudad/';
 
 export function montarCiudad(): void {
 	const cv = document.getElementById('ciudad') as HTMLCanvasElement | null;
@@ -12,12 +12,12 @@ export function montarCiudad(): void {
 		cv.dataset.anim = 'mascara';
 	};
 	try {
-		window.Gallery.initHero(cv, { bg: '#141416', fog: [60, 200], nombres: true, alFallar: planB });
+		window.Gallery.initHero(cv, { bg: '#050506', fog: [60, 200], nombres: true, alFallar: planB });
 		window.Gallery.showHero();
 	} catch {
 		planB();
 	}
 	addEventListener('hashchange', () => {
-		if (location.hash.startsWith('#/galeria')) location.href = LAB + location.hash;
+		if (location.hash.startsWith('#/galeria')) location.href = CIUDAD + location.hash;
 	});
 }

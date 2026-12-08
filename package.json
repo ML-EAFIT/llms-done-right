@@ -3,7 +3,7 @@
   "type": "module",
   "version": "1.0.0",
   "private": true,
-  "description": "Curso de seis clases sobre modelos de lenguaje. Web en Astro, diapositivas en Beamer y scripts de NumPy.",
+  "description": "Seminario LLMs Done Right. Web en Astro con las clases en PDF, una ciudad 3D de 138 arquitecturas y las referencias.",
   "engines": {
     "node": ">=22.12.0"
   },
@@ -19,8 +19,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "redaccion": "node tools/check-redaccion.mjs",
-    "data": "node tools/build-data.mjs",
-    "slides": "bash tools/build-slides.sh"
+    "data": "node tools/build-data.mjs"
   },
   "dependencies": {
     "astro": "^7.4.14"

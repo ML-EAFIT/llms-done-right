@@ -13,11 +13,12 @@
   const COUNTRY = { US: 'EE. UU.', CN: 'China', FR: 'Francia', RU: 'Rusia', DE: 'Alemania', KR: 'Corea del Sur', CA: 'Canadá', IT: 'Italia', IN: 'India', AT: 'Austria', NG: 'Nigeria', CZ: 'Chequia' };
   const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
   const fdate = d => +d.slice(8, 10) + ' ' + MES[+d.slice(5, 7) - 1] + ' ' + d.slice(0, 4);
-  const BG = rgb('#eeede6'), LH = 0.15;
+  // Ciudad oscura, como la web. Fondo casi negro, base gris y la torre elegida en blanco.
+  const BG = rgb('#0a0a0a'), LH = 0.15;
   const KC = {}; Object.keys(KINDS).forEach(k => KC[k] = rgb(KINDS[k].color));
-  const C_BASE = rgb('#d9d6cb'), C_SEL = rgb('#3e567a'), C_CAP = rgb('#2a2b30'), C_MOE = rgb('#fff6e8'), C_OFF = rgb('#e3e1d8');
-  // Suelo de la ciudad. Una losa apenas más oscura que el fondo y una rejilla fina cada 4 unidades.
-  const C_PLATE = rgb('#e8e6de'), C_GRID = rgb('#dcd9ce'), GRID_STEP = 4;
+  const C_BASE = rgb('#262626'), C_SEL = rgb('#ffffff'), C_CAP = rgb('#e8e8e4'), C_MOE = rgb('#fff1dc'), C_OFF = rgb('#1c1c1c');
+  // Suelo de la ciudad. Una losa apenas más clara que el fondo y una rejilla fina cada 4 unidades.
+  const C_PLATE = rgb('#111111'), C_GRID = rgb('#1d1d1d'), GRID_STEP = 4;
   function ground(buf, radius) {
     const R = Math.ceil((radius + 10) / GRID_STEP) * GRID_STEP;
     buf.add(0, -0.08, 0, 2 * R, 0.06, 2 * R, C_PLATE);
@@ -77,7 +78,8 @@
   }
 
   // ---------- Estado ----------
-  let scene = null, buf = null, layout = 'spiral', L = null, sel = null, hover = null, dirty = true, fam = '', query = '', markEls = [], nameLbl = null, overviewDist = 100, entered = false, selGlow = 0, hovGlow = 0;
+  // activa vale true en la página de la ciudad. En la cabecera de la portada no hay lista ni hash que actualizar.
+  let activa = false, scene = null, buf = null, layout = 'spiral', L = null, sel = null, hover = null, dirty = true, fam = '', query = '', markEls = [], nameLbl = null, overviewDist = 100, entered = false, selGlow = 0, hovGlow = 0;
 
   function applyLayout(name, instant) {
     layout = name; L = LAYOUTS[name]();
@@ -122,14 +124,6 @@
       if (sel && moving) scene.goal.target = [sel.x, sel.h / 2, sel.z];
     }
   }
-  // A qué clase del curso lleva cada modelo. MoE o cache KV baja apuntan a sistemas (clase 4) porque su interés es el coste de servirlos.
-  // El resto apunta a arquitecturas (clase 2). Criterio deliberadamente simple.
-  function cursoLink(m) {
-    const sys = m.moe || /\bLow\b/i.test(m.kv || '');
-    return sys ? { href: '../clases/05/', t: 'Clase 5. LLM systems', d: m.moe ? 'Mixture of Experts. Memoria de todos los expertos, cómputo de unos pocos.' : 'Cache KV pequeña por token. Lo que se ahorra al servir.' }
-      : { href: '../clases/02/', t: 'Clase 2. Arquitecturas', d: 'La pieza de atención y de posición que usa este modelo, con el paper que la midió.' };
-  }
-
   // ---------- Lista y detalle ----------
   function renderList() {
     let h = '', yr = '';
@@ -158,9 +152,8 @@
       '<div class="org">Publicado el ' + fdate(m.date) + '</div><div class="who" style="margin-top:10px"><span>Familia: ' + F.label + '</span><span>' + esc(m.decoder) + '</span></div>' +
       '<div class="card"><h4>Ficha</h4><dl class="kv ficha">' + row('Escala', m.scale) + row('Contexto', m.context) + row('Vocabulario', m.vocab) + row('KV cache / token', m.kv) + row('Licencia', m.license) + '</dl></div>' +
       '<div class="card"><h4>' + m.layers + ' capas aplicadas</h4>' + mixBar(m) + '<p class="verb"><b>Mezcla de capas:</b> ' + esc(m.layerMix) + '</p><p class="verb"><b>Attention:</b> ' + esc(m.attention) + '</p></div>' +
-      '<div class="gd-actions"><button class="btn primary" id="gdRemix">Remezclar en el constructor</button><a class="btn" href="' + url + '" target="_blank" rel="noopener">Ficha de Raschka</a></div>' +
-      '<div class="gd-links">' + (m.hf ? '<a href="https://huggingface.co/' + esc(m.hf) + '" target="_blank" rel="noopener">Hugging Face</a>' : '') + (m.report ? '<a href="' + esc(m.report) + '" target="_blank" rel="noopener">Informe técnico</a>' : '') + '</div>' +
-      (() => { const c = cursoLink(m); return '<div class="gd-course"><b>Ver en el curso</b>' + c.d + ' <a href="' + c.href + '">' + c.t + '</a></div>'; })() + '</div>';
+      '<div class="gd-actions"><a class="btn primary" href="' + url + '" target="_blank" rel="noopener">Ficha de Raschka</a></div>' +
+      '<div class="gd-links">' + (m.hf ? '<a href="https://huggingface.co/' + esc(m.hf) + '" target="_blank" rel="noopener">Hugging Face</a>' : '') + (m.report ? '<a href="' + esc(m.report) + '" target="_blank" rel="noopener">Informe técnico</a>' : '') + '</div></div>';
     el.scrollTop = 0;
   }
 
@@ -169,13 +162,14 @@
     [...$('gItems').children].forEach(li => { const on = sel && li.dataset.s === sel.slug; li.classList.toggle('on', !!on); if (on && !fromList) li.scrollIntoView({ block: 'nearest' }); });
     if (sel) { if (!sel.tv) { fam = ''; query = ''; $('gSearch').value = ''; syncFam(); applyFilter(); } scene.autoRotate = 0; scene.flyTo({ target: [sel.tx, sel.h / 2, sel.tz], dist: 13 + sel.h * 1.55 + sel.side * 2, pitch: 0.36 }); }
     else overview();
-    if (App.current === 'galeria') history.replaceState(null, '', '#/galeria' + (sel ? '?m=' + sel.slug : ''));
+    if (activa) history.replaceState(null, '', '#/galeria' + (sel ? '?m=' + sel.slug : ''));
   }
   function step(d) { const vis = M.filter(m => m.tv); if (!vis.length) return; const i = vis.indexOf(sel); select(vis[(i + d + vis.length) % vis.length]); }
   function syncFam() { [...$('gFamily').children].forEach(b => b.classList.toggle('on', (b.dataset.f || '') === fam)); }
 
   function init() {
-    scene = Scene3D($('galCanvas'), { bg: '#eeede6', fog: [55, 230] }); buf = new BoxBuffer(12000);
+    activa = true;
+    scene = Scene3D($('galCanvas'), { bg: '#0a0a0a', fog: [55, 230] }); buf = new BoxBuffer(12000);
     $('gFamily').innerHTML = '<button class="on" data-f="">Todos<small>' + M.length + '</small></button>' + Object.keys(FAM).map(f => '<button data-f="' + f + '">' + FAM[f].label + '<small>' + M.filter(m => m.family === f).length + '</small></button>').join('');
     $('galLegend').innerHTML = Object.keys(CLS).map(k => '<span><i style="background:' + CLS[k].color + '"></i>' + CLS[k].label + '</span>').join('');
     $('gFamily').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; fam = b.dataset.f || ''; syncFam(); applyFilter(); });
@@ -189,7 +183,6 @@
     $('gDetail').addEventListener('click', e => {
       const t = e.target;
       if (t.id === 'gdBack') select(null); else if (t.id === 'gdPrev') step(-1); else if (t.id === 'gdNext') step(1);
-      else if (t.id === 'gdRemix') { Builder.remix(sel); location.hash = '#/crear'; App.toast('Reconstrucción aproximada de ' + sel.name); }
       else { const f = t.closest('[data-fam]'); if (f) { fam = f.dataset.fam; syncFam(); applyFilter(); if (layout !== 'family') applyLayout('family'); } }
     });
     renderList(); renderDetail();
@@ -206,7 +199,7 @@
     scene.canvas.addEventListener('pointerdown', () => { scene.autoRotate = 0; });
     $('gLayout').addEventListener('click', e => { const b = e.target.closest('button'); if (b) applyLayout(b.dataset.l); });
     document.addEventListener('keydown', e => {
-      if (App.current !== 'galeria' || e.target.tagName === 'INPUT' || !$('modal').hidden) return;
+      if (!activa || e.target.tagName === 'INPUT') return;
       if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { step(1); e.preventDefault(); } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { step(-1); e.preventDefault(); } else if (e.key === 'Escape') select(null);
     });
     scene.cam.yaw = scene.goal.yaw = 0.7;
@@ -218,7 +211,7 @@
   // opts permite otro fondo (la portada del curso la usa sobre tinta) y un plan B si no hay WebGL2
   function initHero(canvas, opts) {
     opts = opts || {};
-    const s = Scene3D(canvas, { bg: opts.bg || '#eeede6', fog: opts.fog || [50, 190] });
+    const s = Scene3D(canvas, { bg: opts.bg || '#0a0a0a', fog: opts.fog || [50, 190] });
     if (!s.ok) { if (opts.alFallar) opts.alFallar(); else canvas.parentNode.style.display = 'none'; return; }
     const b = new BoxBuffer(12000), lay = layoutSpiral(), pk = [];
     M.forEach(m => { const p = lay.pos[m.i]; const q = m.side * 0.66; pk.push({ min: [p[0] - q, 0, p[1] - q], max: [p[0] + q, m.h, p[1] + q], id: m }); });
@@ -232,7 +225,7 @@
     if (opts.nombres) {
       const capa = document.createElement('div'), vivos = [], base = s.onFrame; let prox = 0;
       capa.className = 'hero-nombres'; canvas.parentNode.insertBefore(capa, canvas.nextSibling);
-      const corto = m => m.name.replace(/s*([^)]*)$/, '');
+      const corto = m => m.name.replace(/\s*\([^)]*\)$/, '');
       const pos = v => { const p = lay.pos[v.m.i], q = s.project([p[0], v.m.h, p[1]]); v.el.style.transform = 'translate(' + q[0].toFixed(1) + 'px,' + q[1].toFixed(1) + 'px) translate(-50%,-140%)'; return q; };
       s.onFrame = (t, dt) => {
         base(t, dt); if (!done) return;

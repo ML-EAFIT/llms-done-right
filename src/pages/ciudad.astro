@@ -1,0 +1,68 @@
+---
+// La ciudad 3D de las 138 arquitecturas de la LLM Architecture Gallery de Sebastian Raschka.
+// Lista a la izquierda, ciudad en el centro y ficha a la derecha. El hash #/galeria?m=slug abre un modelo.
+import Ciudad from '@/layouts/Ciudad.astro';
+---
+
+<Ciudad
+	title="Ciudad 3D. LLMs Done Right"
+	description="138 arquitecturas de LLM reales en una ciudad 3D. Cada torre es un modelo, su altura son las capas y su grosor los parámetros. Datos de Sebastian Raschka."
+>
+	<main class="app gal">
+		<aside class="panel glist">
+			<div class="glist-head">
+				<h2>Modelos</h2>
+				<label class="gsearch">
+					<svg
+						width="16"
+						height="16"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg
+					>
+					<input
+						type="search"
+						id="gSearch"
+						placeholder="Nombre, empresa o técnica"
+						autocomplete="off"
+						aria-label="Buscar modelo"
+					/>
+				</label>
+				<div class="chips" id="gFamily" role="group" aria-label="Familia"></div>
+				<p class="gcount"><span id="gCount">138</span> modelos. Datos de Sebastian Raschka</p>
+			</div>
+			<ol class="glist-items" id="gItems"></ol>
+		</aside>
+		<div class="stage" id="galStage">
+			<div class="sbar">
+				<span class="sbar-l">Ordenar la ciudad</span>
+				<div class="seg" id="gLayout">
+					<button data-l="spiral" class="on">Por fecha</button>
+					<button data-l="size">Por tamaño</button>
+					<button data-l="family">Por familia</button>
+				</div>
+			</div>
+			<div class="cwrap">
+				<canvas id="galCanvas"></canvas>
+				<div class="labels" id="galLabels"></div>
+				<div class="tip" id="galTip" hidden></div>
+				<div class="nogl" id="galNoGL" hidden>
+					Tu navegador no tiene WebGL2 activo. Usa la lista de la izquierda para ver las fichas.
+				</div>
+			</div>
+			<div class="sbar foot">
+				<div class="legend" id="galLegend" aria-label="Leyenda de colores"></div>
+				<span class="sbar-sp"></span>
+				<span class="hint">La altura son las capas, el grosor los parámetros y el color el tipo de capa</span>
+			</div>
+		</div>
+		<aside class="panel gdetail" id="gDetail"></aside>
+	</main>
+</Ciudad>
+
+<script>
+	import '@/lab/index.js';
+</script>

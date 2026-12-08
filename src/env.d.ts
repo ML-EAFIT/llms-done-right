@@ -1,6 +1,9 @@
-// Globales del navegador que publica el laboratorio (src/lab/*.js) y que usan los scripts tipados.
+// Globales del navegador que publica la ciudad 3D (src/lab/*.js) y que usan los scripts tipados.
 
-interface GaleriaHero {
+interface Galeria {
+	init(): void;
+	show(consulta?: Record<string, string>): void;
+	hide(): void;
 	initHero(
 		canvas: HTMLCanvasElement,
 		opciones?: { bg?: string; fog?: [number, number]; nombres?: boolean; alFallar?: () => void },
@@ -11,9 +14,7 @@ interface GaleriaHero {
 
 interface Window {
 	GALLERY: unknown[];
-	Gallery: GaleriaHero;
-	Concepts: { GLOSS: Record<string, unknown>; mount?(canvas: HTMLCanvasElement, nombre: string): void };
-	App: { current: string };
+	Gallery: Galeria;
 }
 
 declare module '@/lab/*.js';

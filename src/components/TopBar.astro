@@ -1,17 +1,14 @@
 ---
-// Barra superior común al curso y al laboratorio. Una sola web, una sola navegación.
-// En el laboratorio los enlaces del laboratorio son anclas (#/crear) y app.js marca la vista activa por data-v.
+// Barra superior común a toda la web. Clases, la ciudad 3D y las referencias.
 import { url } from '@/lib/url';
 
-export type Seccion = 'clases' | 'papers';
+export type Seccion = 'clases' | 'ciudad' | 'referencias';
 
 interface Props {
 	actual?: Seccion;
-	enLab?: boolean;
 }
 
-const { actual, enLab = false } = Astro.props;
-const lab = enLab ? '' : url('lab/');
+const { actual } = Astro.props;
 const cur = (s: Seccion) => (actual === s ? 'page' : undefined);
 ---
 
@@ -19,18 +16,9 @@ const cur = (s: Seccion) => (actual === s ? 'page' : undefined);
 	<a class="ldr-brand" href={url()}>
 		<i></i>LLMs Done Right
 	</a>
-	<nav class="ldr-nav" id={enLab ? 'nav' : undefined} aria-label="Secciones">
-		<a href={`${url()}#clases`} aria-current={cur('clases')}>
-			Clases
-		</a>
-		<a href={`${lab}#/crear`} data-v="crear">
-			Constructor
-		</a>
-		<a href={`${lab}#/galeria`} data-v="galeria">
-			Ciudad 3D
-		</a>
-		<a href={url('bibliografia/')} aria-current={cur('papers')}>
-			Papers
-		</a>
+	<nav class="ldr-nav" aria-label="Secciones">
+		<a href={`${url()}#clases`} aria-current={cur('clases')}>Clases</a>
+		<a href={url('ciudad/')} aria-current={cur('ciudad')}>Ciudad 3D</a>
+		<a href={url('referencias/')} aria-current={cur('referencias')}>Referencias</a>
 	</nav>
 </header>
