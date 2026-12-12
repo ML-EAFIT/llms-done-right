@@ -1,6 +1,4 @@
-# Compila la web con Astro y la publica en GitHub Pages en cada push a main.
-# En el repositorio, Settings, Pages, Source debe ser "GitHub Actions".
-name: Desplegar en GitHub Pages
+name: Deploy to GitHub Pages
 
 on:
   push:
@@ -20,12 +18,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      # El repositorio usa objetos SHA-256 y actions/checkout solo entiende SHA-1.
-      # git clone detecta el formato del remoto por su cuenta.
-      - name: Clonar el repositorio
-        run: |
-          git clone --depth 1 --branch "$GITHUB_REF_NAME" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" .
-          git log -1 --format=%H
+      # The repository uses SHA-256 objects, which actions/checkout does not support.
+      - name: Clone the repository
+        run: git clone --depth 1 --branch "$GITHUB_REF_NAME" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" .
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -34,10 +29,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - id: pages
         uses: actions/configure-pages@v5
-      - run: pnpm check
-      - run: pnpm lint
-      - run: pnpm test
-      - run: pnpm redaccion
+      - run: pnpm check && pnpm lint && pnpm test && pnpm prose
       - run: pnpm build
         env:
           SITE: ${{ steps.pages.outputs.origin }}

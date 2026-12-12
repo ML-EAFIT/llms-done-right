@@ -1,24 +1,17 @@
 ---
-// Barra superior común a toda la web. Clases, la ciudad 3D y las referencias.
 import { url } from '@/lib/url';
 
-export type Seccion = 'clases' | 'ciudad' | 'referencias';
-
-interface Props {
-	actual?: Seccion;
-}
-
-const { actual } = Astro.props;
-const cur = (s: Seccion) => (actual === s ? 'page' : undefined);
+const { current } = Astro.props;
+const links = [
+	[`${url()}#clases`, 'Clases', ''],
+	[url('ciudad/'), 'Ciudad 3D', 'city'],
+	[url('referencias/'), 'Referencias', 'references'],
+];
 ---
 
 <header class="ldr-top">
-	<a class="ldr-brand" href={url()}>
-		<i></i>LLMs Done Right
-	</a>
+	<a class="ldr-brand" href={url()}><i></i>LLMs Done Right</a>
 	<nav class="ldr-nav" aria-label="Secciones">
-		<a href={`${url()}#clases`} aria-current={cur('clases')}>Clases</a>
-		<a href={url('ciudad/')} aria-current={cur('ciudad')}>Ciudad 3D</a>
-		<a href={url('referencias/')} aria-current={cur('referencias')}>Referencias</a>
+		{links.map(([href, label, id]) => <a href={href} aria-current={id && id === current ? 'page' : undefined}>{label}</a>)}
 	</nav>
 </header>

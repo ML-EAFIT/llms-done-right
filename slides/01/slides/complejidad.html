@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../assets/katex/katex.min.css"><script src="../assets/katex/katex.min.js"></script><script src="../assets/neuron.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1600px;height:900px;overflow:hidden;font-family:'DejaVu Sans',sans-serif}
+.slide{position:relative;width:1600px;height:900px;overflow:hidden;background:#F3EDE2;color:#1A1A1A}
+.kicker{position:absolute;left:96px;top:70px;font-size:17px;letter-spacing:8px;font-weight:bold;color:#E63027}
+h1{position:absolute;left:92px;top:100px;font-family:Anton;font-weight:400;font-size:66px;line-height:1.05}
+h1 span{color:#E63027}
+.pn{position:absolute;top:240px;width:440px;border-top:6px solid #1A1A1A;padding-top:14px}
+.pn.red{border-top-color:#E63027}
+.pn .hd{font-family:Anton;font-size:30px;line-height:1}
+.pn.red .hd{color:#E63027}
+.pn .op{font-size:22px;margin-top:16px;min-height:44px}
+.pn .big{font-size:40px;margin-top:10px}
+.pn.red .big{color:#E63027}
+.pn small{display:block;font-size:16px;margin-top:10px;opacity:.75}
+.vars{position:absolute;left:96px;top:385px;font-size:19px;display:flex;align-items:center;gap:12px}.vars span{font-size:24px;color:#E63027}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:30px;margin-top:16px}.cd{background:#1A1A1A;color:#F3EDE2;padding:18px 24px}.cd.red{background:#E63027;color:#fff}.cd small{display:block;font-family:Anton;font-size:17px;letter-spacing:2px;opacity:.8}.cd b{display:block;font-family:Anton;font-weight:400;font-size:46px;line-height:1.1;margin-top:4px}.cd span{font-size:16px;opacity:.85}.cd em{display:block;font-style:normal;font-family:Anton;font-size:28px;margin-top:10px}.note{font-size:14px;opacity:.6;margin-top:10px}
+.bars{position:absolute;left:96px;top:470px;width:1408px;border-top:6px solid #1A1A1A;padding-top:14px}
+.lbl{font-family:Anton;font-size:20px;letter-spacing:2px;color:#E63027}
+.ref{position:absolute;left:96px;bottom:24px;font-size:13px;color:#1A1A1A;opacity:.6}.ref b{font-weight:bold;letter-spacing:1px}
+.num{position:absolute;right:96px;bottom:22px;font-family:Anton;font-size:28px}
+</style></head><body><div class="slide">
+
+<div class="kicker">02 BACKPROPAGATION</div>
+<h1>COMPLEJIDAD COMPUTACIONAL <span>DE BACKPROPAGATION</span></h1>
+
+<div class="pn" style="left:96px"><div class="hd">FORWARD</div><div class="big" data-tex="O(L\cdot n^2)"></div></div>
+<div class="pn" style="left:580px"><div class="hd">BACKWARD</div><div class="big" data-tex="O(L\cdot n^2)"></div></div>
+<div class="pn red" style="left:1064px"><div class="hd">CADA GRADIENTE POR SEPARADO</div><div class="big" data-tex="O(L^2\cdot n^4)"></div></div>
+
+<div class="vars"><span data-tex="L"></span>número de capas<span data-tex="n" style="margin-left:48px"></span>neuronas por capa</div>
+<div class="bars">
+ <div class="lbl">TIEMPO SEGÚN EL TAMAÑO DE LA RED</div>
+ <svg id="ch" width="1408" height="300" style="display:block;margin-top:8px"></svg>
+</div>
+
+<div class="num">26</div>
+</div>
+<script>
+document.querySelectorAll('[data-tex]').forEach(e=>katex.render(e.dataset.tex,e,{throwOnError:false}));
+
+// tiempo (horas) vs n, escala lineal, 1e9 operaciones por segundo
+{const L=10,ops=1e9,x0=90,W=1180,y0=245,H=210,X=n=>x0+W*n/1000,Y=h=>y0-H*h/30;let g="";
+ for(let h=0;h<=30;h+=10){g+=`<line x1="${x0}" y1="${Y(h)}" x2="${x0+W}" y2="${Y(h)}" stroke="${INK}" stroke-opacity="${h?0.08:0.4}"/><text x="${x0-12}" y="${Y(h)+5}" text-anchor="end" font-family="DejaVu Sans" font-size="15" fill="${INK}" fill-opacity=".6">${h} h</text>`}
+ for(let n=0;n<=1000;n+=200)g+=`<text x="${X(n)}" y="${y0+26}" text-anchor="middle" font-family="DejaVu Sans" font-size="15" fill="${INK}" fill-opacity=".6">${n.toLocaleString("es-CO")}</text>`;
+ g+=`<text x="${x0+W}" y="${y0+48}" text-anchor="end" font-family="DejaVu Sans" font-size="15" fill="${INK}" fill-opacity=".6">neuronas por capa, n</text>`;
+ let a="",b="";for(let n=0;n<=1000;n+=5){const hs=L*L*n**4/ops/3600,hb=2*L*n*n/ops/3600;a+=(n?"L":"M")+X(n).toFixed(1)+" "+Y(hs).toFixed(1);b+=(n?"L":"M")+X(n).toFixed(1)+" "+Y(hb).toFixed(1)}
+ g+=`<path d="${a}L${X(1000)} ${Y(0)}L${X(0)} ${Y(0)}Z" fill="${RED}" fill-opacity=".1"/>`;
+ g+=`<path d="${a}" fill="none" stroke="${RED}" stroke-width="4.5"/><path d="${b}" fill="none" stroke="${INK}" stroke-width="4.5"/>`;
+ const hn=L*L*1e12/ops/3600;
+ g+=`<circle cx="${X(1000)}" cy="${Y(hn)}" r="8" fill="${RED}"/><text x="${X(1000)+16}" y="${Y(hn)+2}" font-family="Anton" font-size="26" fill="${RED}">28 horas</text><text x="${X(1000)+16}" y="${Y(hn)+24}" font-family="DejaVu Sans" font-size="14" fill="${RED}">cada gradiente</text><text x="${X(1000)+16}" y="${Y(hn)+42}" font-family="DejaVu Sans" font-size="14" fill="${RED}">por separado</text>`;
+ g+=`<circle cx="${X(1000)}" cy="${Y(0)}" r="8" fill="${INK}"/><text x="${X(1000)+16}" y="${Y(0)-8}" font-family="Anton" font-size="26" fill="${INK}">0,02 s</text><text x="${X(1000)+16}" y="${Y(0)+12}" font-family="DejaVu Sans" font-size="14" fill="${INK}">backpropagation</text>`;
+ document.getElementById("ch").innerHTML=g;}
+</script>
+</body></html>

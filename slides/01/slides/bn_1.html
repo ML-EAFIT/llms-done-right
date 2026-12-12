@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../assets/katex/katex.min.css"><script src="../assets/katex/katex.min.js"></script><script src="../assets/neuron.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1600px;height:900px;overflow:hidden;font-family:'DejaVu Sans',sans-serif}
+.slide{position:relative;width:1600px;height:900px;overflow:hidden;background:#F3EDE2;color:#1A1A1A}
+.kicker{position:absolute;left:96px;top:70px;font-size:17px;letter-spacing:8px;font-weight:bold;color:#E63027}
+h1{position:absolute;left:92px;top:100px;font-family:Anton;font-weight:400;font-size:66px;line-height:1.05}
+h1 span{color:#E63027}
+.year{position:absolute;right:96px;top:122px;border:2px solid #1A1A1A;padding:8px 16px;font-size:17px}
+.lbl{font-family:Anton;font-size:20px;letter-spacing:2px;color:#E63027}
+.blk{border-top:6px solid #1A1A1A;padding-top:14px;margin-bottom:26px}
+.blk.red{border-top-color:#E63027}
+.eq{font-size:30px;margin-top:6px}
+.val{font-family:Anton;font-size:40px;line-height:1.1;margin-top:4px}
+.tag{display:inline-block;margin-top:6px;white-space:nowrap;padding:7px 14px;font-size:17px;font-weight:bold;letter-spacing:1px}
+.tag.bad{border:2px solid #E63027;color:#E63027}
+.tag.good{background:#1A1A1A;color:#F3EDE2}
+.ref{position:absolute;left:96px;bottom:24px;font-size:13px;color:#1A1A1A;opacity:.6}.ref b{font-weight:bold;letter-spacing:1px;margin-right:10px}
+.num{position:absolute;right:96px;bottom:22px;font-family:Anton;font-size:28px}
+
+</style></head><body><div class="slide">
+<div class="kicker">01 LA NEURONA ARTIFICIAL</div>
+<h1>BATCH <span>NORMALIZATION</span></h1>
+
+<div style="position:absolute;left:96px;top:236px;width:1408px" class="blk"><div class="lbl" style="color:#1A1A1A">LA SIGMOIDE Y LAS ENTRADAS DE UN LOTE</div><svg id="p" width="1408" height="470" style="display:block;margin-top:8px"></svg></div>
+<div style="position:absolute;left:0;width:1600px;top:776px;text-align:center;font-size:22px;color:#1A1A1A">
+ La mayoría de las entradas del lote caen en la parte plana</div>
+
+<div class="num">99</div>
+</div>
+<script>
+document.querySelectorAll('[data-tex]').forEach(e=>katex.render(e.dataset.tex,e,{throwOnError:false}));
+
+let bsd=3;const rn=()=>{bsd=(bsd*16807)%2147483647;return bsd/2147483647};const gauss=()=>Math.sqrt(-2*Math.log(rn()+1e-12))*Math.cos(2*Math.PI*rn());
+const zs=[...Array(4000)].map(()=>4.2+1.6*gauss()),mu=zs.reduce((a,b)=>a+b)/zs.length,sdv=Math.sqrt(zs.reduce((a,b)=>a+(b-mu)**2,0)/zs.length),zn=zs.map(z=>(z-mu)/sdv);
+const sgm=z=>1/(1+Math.exp(-z));
+function plot(W,HH,lo,hi,arrs,showSig,showSat){const X=z=>(z-lo)/(hi-lo)*W,Y=v=>HH-40-v*(HH-70);let s="";
+ if(showSat)s+=`<rect x="0" y="0" width="${X(-2.5)}" height="${HH-40}" fill="${INK}" fill-opacity=".06"/><rect x="${X(2.5)}" y="0" width="${W-X(2.5)}" height="${HH-40}" fill="${INK}" fill-opacity=".06"/>`;
+ arrs.forEach(([arr,col,op])=>{const bw=(hi-lo)/50,c={};arr.forEach(z=>{const k=Math.floor((z-lo)/bw);c[k]=(c[k]||0)+1});const mx=Math.max(...Object.values(c));
+  Object.entries(c).forEach(([k,v])=>{const x0=X(lo+k*bw),x1=X(lo+(+k+1)*bw);s+=`<rect x="${x0}" y="${Y(v/mx*0.65)}" width="${Math.max(0,x1-x0-1)}" height="${Y(0)-Y(v/mx*0.65)}" fill="${col}" fill-opacity="${op}"/>`})});
+ if(showSig){let p="";for(let i=0;i<=300;i++){const z=lo+(hi-lo)*i/300;p+=(i?"L":"M")+X(z).toFixed(1)+" "+Y(sgm(z)).toFixed(1)}s+=`<path d="${p}" fill="none" stroke="${INK}" stroke-width="4.5"/>`}
+ s+=`<line x1="0" y1="${Y(0)}" x2="${W}" y2="${Y(0)}" stroke="${INK}" stroke-opacity=".4"/>`;
+ for(let z=Math.ceil(lo/2)*2;z<=hi;z+=2)s+=`<text x="${X(z)}" y="${Y(0)+24}" text-anchor="middle" font-family="DejaVu Sans" font-size="14" fill="${INK}" fill-opacity=".55">${z<0?"−"+(-z):z}</text>`;
+ return s}
+
+document.getElementById("p").innerHTML=plot(1408,470,-7,9,[[zs,INK,.4]],true,false);
+</script>
+</body></html>

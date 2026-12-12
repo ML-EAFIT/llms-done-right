@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../assets/katex/katex.min.css"><script src="../assets/katex/katex.min.js"></script><script src="../assets/neuron.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1600px;height:900px;overflow:hidden;font-family:'DejaVu Sans',sans-serif}
+.slide{position:relative;width:1600px;height:900px;overflow:hidden;background:#F3EDE2;color:#1A1A1A}
+.kicker{position:absolute;left:96px;top:70px;font-size:17px;letter-spacing:8px;font-weight:bold;color:#E63027}
+h1{position:absolute;left:92px;top:100px;font-family:Anton;font-weight:400;font-size:66px;line-height:1.05}
+h1 span{color:#E63027}
+.year{position:absolute;right:96px;top:122px;border:2px solid #1A1A1A;padding:8px 16px;font-size:17px}
+.lbl{font-family:Anton;font-size:20px;letter-spacing:2px;color:#E63027}
+.blk{border-top:6px solid #1A1A1A;padding-top:14px;margin-bottom:26px}
+.blk.red{border-top-color:#E63027}
+.eq{font-size:30px;margin-top:6px}
+.val{font-family:Anton;font-size:40px;line-height:1.1;margin-top:4px}
+.tag{display:inline-block;margin-top:6px;white-space:nowrap;padding:7px 14px;font-size:17px;font-weight:bold;letter-spacing:1px}
+.tag.bad{border:2px solid #E63027;color:#E63027}
+.tag.good{background:#1A1A1A;color:#F3EDE2}
+.ref{position:absolute;left:96px;bottom:24px;font-size:13px;color:#1A1A1A;opacity:.6}.ref b{font-weight:bold;letter-spacing:1px;margin-right:10px}
+.num{position:absolute;right:96px;bottom:22px;font-family:Anton;font-size:28px}
+
+</style></head><body><div class="slide">
+<div class="kicker">01 LA NEURONA ARTIFICIAL</div>
+<h1>EL GRADIENTE <span>TOMA EL ATAJO</span></h1>
+
+<div style="position:absolute;left:96px;top:236px;width:1408px" class="blk"><svg id="c" width="1408" height="470" style="display:block;margin-top:10px"></svg></div>
+<div style="position:absolute;left:0;width:1600px;top:745px;display:flex;justify-content:center">
+ <div class="eq" style="font-size:34px" data-tex="\frac{\partial a^{(l)}}{\partial a^{(l-1)}} = \textcolor{#E63027}{1} + \frac{\partial F}{\partial a^{(l-1)}}"></div></div>
+<div class="num">99</div>
+</div>
+<script>
+document.querySelectorAll('[data-tex]').forEach(e=>katex.render(e.dataset.tex,e,{throwOnError:false}));
+
+const Wm=[[3.03,-1.75],[1.75,3.03]],bv=[-0.5,0.5],C=0.4,sg=z=>1/(1+Math.exp(-z));
+const Lz=([x,y])=>[Wm[0][0]*x+Wm[0][1]*y+bv[0],Wm[1][0]*x+Wm[1][1]*y+bv[1]];
+const H=p=>Lz(p).map(sg);
+const G=p=>{const h=H(p);return h[1]-h[0]-C};
+let seed=12;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+const pts=[];while(pts.length<110){const p=[-0.94+1.88*rnd(),-0.94+1.88*rnd()],g=G(p);if(Math.abs(g)>0.04)pts.push([p,g>0?1:0])}
+const dot=(q,v)=>v?`<circle cx="${q[0]}" cy="${q[1]}" r="8.5" fill="${RED}"/>`:`<circle cx="${q[0]}" cy="${q[1]}" r="7" fill="${PAPER}" stroke="${INK}" stroke-width="3"/>`;
+// marco: mapea con map y ajusta al cuadro WxH
+function frame(map,W,H0){
+ let xs=[],ys=[];for(let i=0;i<=40;i++)for(let j=0;j<=40;j++){const q=map([-1+i/20,-1+j/20]);xs.push(q[0]);ys.push(q[1])}
+ const mnx=Math.min(...xs),mxx=Math.max(...xs),mny=Math.min(...ys),mxy=Math.max(...ys),S=Math.min((W-40)/(mxx-mnx),(H0-40)/(mxy-mny));
+ const ox=(W-(mxx-mnx)*S)/2,oy=(H0-(mxy-mny)*S)/2;
+ return p=>{const q=map(p);return [ox+(q[0]-mnx)*S,oy+(mxy-q[1])*S]}}
+function gridSVG(T){let s="";for(let k=0;k<=16;k++){const t=-1+k/8;let a="",b="";for(let m=0;m<=80;m++){const u=-1+m/40,p=T([t,u]),q=T([u,t]);a+=(m?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1);b+=(m?"L":"M")+q[0].toFixed(1)+" "+q[1].toFixed(1)}
+ const ax=k==8;s+=`<path d="${a}" fill="none" stroke="${INK}" stroke-opacity="${ax?.5:.2}" stroke-width="${ax?2:1.2}"/><path d="${b}" fill="none" stroke="${INK}" stroke-opacity="${ax?.5:.2}" stroke-width="${ax?2:1.2}"/>`}
+ let e="";[[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]].forEach((c,i,arr)=>{if(!i)return;const a=arr[i-1];for(let m=0;m<=40;m++){const p=T([a[0]+(c[0]-a[0])*m/40,a[1]+(c[1]-a[1])*m/40]);e+=(e?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)}});
+ return s+`<path d="${e}" fill="none" stroke="${INK}" stroke-width="2.5"/>`}
+let CID=0;function curveSVG(T,w=4.5){const det=Wm[0][0]*Wm[1][1]-Wm[0][1]*Wm[1][0],Wi=[[Wm[1][1]/det,-Wm[0][1]/det],[-Wm[1][0]/det,Wm[0][0]/det]];
+ const lg=v=>Math.log(v/(1-v));let f="";
+ for(let k=1;k<400;k++){const t=(1-C)*(0.5-0.5*Math.cos(Math.PI*k/400));const z=[lg(t)-bv[0],lg(C+t)-bv[1]],x=[Wi[0][0]*z[0]+Wi[0][1]*z[1],Wi[1][0]*z[0]+Wi[1][1]*z[1]];
+  if(Math.abs(x[0])>3||Math.abs(x[1])>3)continue;const p=T(x);f+=(f?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)}
+ let e="";[[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]].forEach((c,i,arr)=>{if(!i)return;const a=arr[i-1];for(let m=0;m<=40;m++){const p=T([a[0]+(c[0]-a[0])*m/40,a[1]+(c[1]-a[1])*m/40]);e+=(e?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)}});
+ const id="cv"+(CID++);return `<clipPath id="${id}"><path d="${e}Z"/></clipPath><path d="${f}" fill="none" stroke="${RED}" stroke-width="${w}" clip-path="url(#${id})"/>`}
+
+const R={"plain": [2.3456571578154097e-05, 5.000664599923224e-05, 9.092280363598914e-05, 0.00015965108140199172, 0.00026269776765418186, 0.00043613548288865114, 0.0007056372132422961, 0.0012280751252282986, 0.0020922742757585665, 0.0035814152134739504, 0.005917624782550767, 0.00996719630606669, 0.016726670222675915, 0.027768999013047416, 0.04701970367601877, 0.07843905883080687, 0.13113240612362176, 0.21503836350242905, 0.35807621356551744, 0.6010750743542651, 1.0], "res": [4.026152494770462, 3.646362792026308, 3.305134184222306, 3.0230849711011776, 2.7955564716382124, 2.556138200269994, 2.3489064700944455, 2.1688357862828065, 2.0131243899378783, 1.8755989863442633, 1.7498091942679952, 1.6391261058028408, 1.5430130186483264, 1.4508759088092442, 1.3710724980532003, 1.2964464156564377, 1.2291669387299176, 1.1658140797376526, 1.1038531986022504, 1.048354760906387, 1.0]};const mk=`<defs><marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="${INK}"/></marker><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="${RED}"/></marker></defs>`;
+const mk2=`<defs><marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="${RED}"/></marker></defs>`;
+const L=[20,16,12,8,4,0],W=1408,x0=150,dx=(W-300)/5,rows=[{k:"plain",y:100,col:INK,t:"SIN ATAJO"},{k:"res",y:330,col:RED,t:"CON ATAJO"}];
+const rad=v=>Math.max(5,30+11*Math.log10(v));
+const fmt=v=>v>=0.01?v.toFixed(2).replace(".",","):"10"+"⁻"+String(-Math.floor(Math.log10(v))).split("").map(c=>"⁰¹²³⁴⁵⁶⁷⁸⁹"[+c]).join("");
+let s=mk+mk2;
+rows.forEach(r=>{s+=`<text x="0" y="${r.y-72}" font-family="Anton" font-size="24" letter-spacing="2" fill="${r.col}">${r.t}</text>`;
+ L.forEach((l,i)=>{const x=x0+i*dx,v=R[r.k][l],rr=rad(Math.min(v,1.6));
+  if(i<5){const x2=x0+(i+1)*dx;s+=`<line x1="${x+40}" y1="${r.y}" x2="${x2-42}" y2="${r.y}" stroke="${INK}" stroke-width="3" marker-end="url(#ak)"/>`;
+   if(r.k=="res"){const a0=x+24,a1=x2-26;s+=`<path d="M${a0} ${r.y-26} C ${a0+30} ${r.y-95}, ${a1-30} ${r.y-95}, ${a1} ${r.y-30}" fill="none" stroke="${RED}" stroke-width="3.5" marker-end="url(#ar2)"/>`}
+   else s+=`<rect x="${(x+x2)/2-34}" y="${r.y-14}" width="68" height="28" fill="${PAPER}"/><text x="${(x+x2)/2}" y="${r.y+6}" text-anchor="middle" font-family="Anton" font-size="18" fill="${INK}" fill-opacity=".7">CAPAS</text>`;
+   if(r.k=="res")s+=`<rect x="${(x+x2)/2-34}" y="${r.y-14}" width="68" height="28" fill="${PAPER}"/><text x="${(x+x2)/2}" y="${r.y+6}" text-anchor="middle" font-family="Anton" font-size="18" fill="${INK}" fill-opacity=".7">CAPAS</text>`}
+  s+=`<circle cx="${x}" cy="${r.y}" r="${rr}" fill="${r.col}" fill-opacity="${r.k=='plain'?(0.25+0.75*rr/30).toFixed(2):1}"/>`;
+  s+=`<text x="${x}" y="${r.y+70}" text-anchor="middle" font-family="Anton" font-size="28" fill="${r.col}">${fmt(v)}</text>`})});
+L.forEach((l,i)=>s+=`<text x="${x0+i*dx}" y="${455}" text-anchor="middle" font-family="Anton" font-size="17" letter-spacing="2" fill="${INK}" fill-opacity=".55">${l==20?"SALIDA":l==0?"ENTRADA":"CAPA "+l}</text>`);
+document.getElementById("c").innerHTML=s;
+</script>
+</body></html>

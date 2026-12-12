@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../assets/katex/katex.min.css"><script src="../assets/katex/katex.min.js"></script><script src="../assets/neuron.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1600px;height:900px;overflow:hidden;font-family:'DejaVu Sans',sans-serif}
+.slide{position:relative;width:1600px;height:900px;overflow:hidden;background:#F3EDE2;color:#1A1A1A}
+.kicker{position:absolute;left:96px;top:70px;font-size:17px;letter-spacing:8px;font-weight:bold;color:#E63027}
+h1{position:absolute;left:92px;top:100px;font-family:Anton;font-weight:400;font-size:66px;line-height:1.05}
+h1 span{color:#E63027}
+.year{position:absolute;right:96px;top:122px;border:2px solid #1A1A1A;padding:8px 16px;font-size:17px}
+.lbl{font-family:Anton;font-size:20px;letter-spacing:2px;color:#E63027}
+.blk{border-top:6px solid #1A1A1A;padding-top:14px;margin-bottom:26px}
+.blk.red{border-top-color:#E63027}
+.eq{font-size:30px;margin-top:6px}
+.val{font-family:Anton;font-size:40px;line-height:1.1;margin-top:4px}
+.tag{display:inline-block;margin-top:6px;white-space:nowrap;padding:7px 14px;font-size:17px;font-weight:bold;letter-spacing:1px}
+.tag.bad{border:2px solid #E63027;color:#E63027}
+.tag.good{background:#1A1A1A;color:#F3EDE2}
+.ref{position:absolute;left:96px;bottom:24px;font-size:13px;color:#1A1A1A;opacity:.6}.ref b{font-weight:bold;letter-spacing:1px;margin-right:10px}
+.num{position:absolute;right:96px;bottom:22px;font-family:Anton;font-size:28px}
+
+</style></head><body><div class="slide">
+<div class="kicker">01 LA NEURONA ARTIFICIAL</div>
+<h1>CÓMO MUERE <span>UNA RED RELU</span></h1>
+
+<div style="position:absolute;left:96px;top:236px;width:820px" class="blk red"><div class="lbl">LA RED</div><svg id="n" viewBox="0 0 1000 470" width="820" height="385" style="display:block;margin-top:30px"></svg></div>
+<div style="position:absolute;left:970px;top:236px;width:534px;display:grid;grid-template-columns:1fr 1fr;gap:26px 30px">
+ <div class="blk"><div class="lbl" style="color:#1A1A1A">LA FUNCIÓN</div><svg id="f" width="252" height="150" style="display:block;margin-top:6px"></svg><div class="eq" style="font-size:22px;margin:4px 0 0" data-tex="\mathrm{ReLU}(z) = \max(0,\, z)"></div></div>
+ <div class="blk"><div class="lbl" style="color:#1A1A1A">LOS DATOS</div><svg id="d" width="252" height="190" style="display:block;margin-top:6px"></svg><div style="font-size:15px;opacity:.7">360 puntos, dos espirales</div></div>
+ <div class="blk red" style="grid-column:1 / 3"><div class="lbl">LOS PARÁMETROS</div>
+  <table style="width:100%;font-size:18px;border-collapse:collapse;margin-top:6px">
+   <tr><td style="padding:5px 0;opacity:.7">Arquitectura</td><td style="font-family:Anton;font-size:22px;text-align:right">2 → 12 → 12 → 1</td></tr>
+   <tr><td style="padding:5px 0;opacity:.7">Activación oculta</td><td style="font-family:Anton;font-size:22px;text-align:right">RELU</td></tr>
+   <tr><td style="padding:5px 0;opacity:.7">Salida y pérdida</td><td style="font-family:Anton;font-size:22px;text-align:right">SIGMOIDE, ENTROPÍA CRUZADA</td></tr>
+   <tr><td style="padding:5px 0;opacity:.7">Tasa de aprendizaje</td><td style="font-family:Anton;font-size:26px;text-align:right;color:#E63027">η = 3</td></tr>
+   <tr><td style="padding:5px 0;opacity:.7">Pasos de entrenamiento</td><td style="font-family:Anton;font-size:22px;text-align:right">300</td></tr>
+  </table></div>
+</div>
+<span class="tag" style="position:absolute;right:96px;top:786px;background:#E63027;color:#fff;font-size:20px;padding:12px 20px">VAMOS A LA ANIMACIÓN &#9654;</span>
+<div style="position:absolute;left:96px;top:800px;display:flex;gap:30px;font-size:17px;align-items:center">
+ <span style="display:flex;align-items:center;gap:10px"><svg width="22" height="22"><circle cx="11" cy="11" r="9" fill="#E63027"/></svg>Viva</span>
+ <span style="display:flex;align-items:center;gap:10px"><svg width="22" height="22"><circle cx="11" cy="11" r="9" fill="#1A1A1A" fill-opacity=".12" stroke="#1A1A1A" stroke-opacity=".35" stroke-width="1.5"/><path d="M7 7L15 15M15 7L7 15" stroke="#1A1A1A" stroke-width="2"/></svg>Muerta</span>
+ <span style="display:flex;align-items:center;gap:10px"><svg width="26" height="26"><circle cx="13" cy="13" r="9" fill="#1A1A1A" fill-opacity=".12"/><circle cx="13" cy="13" r="12" fill="none" stroke="#E63027" stroke-width="2.5"/></svg>Murió en este tramo</span></div>
+<div class="num">99</div>
+</div>
+<script>
+document.querySelectorAll('[data-tex]').forEach(e=>katex.render(e.dataset.tex,e,{throwOnError:false}));
+
+const Wm=[[3.03,-1.75],[1.75,3.03]],bv=[-0.5,0.5],C=0.4,sg=z=>1/(1+Math.exp(-z));
+const Lz=([x,y])=>[Wm[0][0]*x+Wm[0][1]*y+bv[0],Wm[1][0]*x+Wm[1][1]*y+bv[1]];
+const H=p=>Lz(p).map(sg);
+const G=p=>{const h=H(p);return h[1]-h[0]-C};
+let seed=12;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+const pts=[];while(pts.length<110){const p=[-0.94+1.88*rnd(),-0.94+1.88*rnd()],g=G(p);if(Math.abs(g)>0.04)pts.push([p,g>0?1:0])}
+const dot=(q,v)=>v?`<circle cx="${q[0]}" cy="${q[1]}" r="8.5" fill="${RED}"/>`:`<circle cx="${q[0]}" cy="${q[1]}" r="7" fill="${PAPER}" stroke="${INK}" stroke-width="3"/>`;
+// marco: mapea con map y ajusta al cuadro WxH
+function frame(map,W,H0){
+ let xs=[],ys=[];for(let i=0;i<=40;i++)for(let j=0;j<=40;j++){const q=map([-1+i/20,-1+j/20]);xs.push(q[0]);ys.push(q[1])}
+ const mnx=Math.min(...xs),mxx=Math.max(...xs),mny=Math.min(...ys),mxy=Math.max(...ys),S=Math.min((W-40)/(mxx-mnx),(H0-40)/(mxy-mny));
+ const ox=(W-(mxx-mnx)*S)/2,oy=(H0-(mxy-mny)*S)/2;
+ return p=>{const q=map(p);return [ox+(q[0]-mnx)*S,oy+(mxy-q[1])*S]}}
+function gridSVG(T){let s="";for(let k=0;k<=16;k++){const t=-1+k/8;let a="",b="";for(let m=0;m<=80;m++){const u=-1+m/40,p=T([t,u]),q=T([u,t]);a+=(m?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1);b+=(m?"L":"M")+q[0].toFixed(1)+" "+q[1].toFixed(1)}
+ const ax=k==8;s+=`<path d="${a}" fill="none" stroke="${INK}" stroke-opacity="${ax?.5:.2}" stroke-width="${ax?2:1.2}"/><path d="${b}" fill="none" stroke="${INK}" stroke-opacity="${ax?.5:.2}" stroke-width="${ax?2:1.2}"/>`}
+ let e="";[[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]].forEach((c,i,arr)=>{if(!i)return;const a=arr[i-1];for(let m=0;m<=40;m++){const p=T([a[0]+(c[0]-a[0])*m/40,a[1]+(c[1]-a[1])*m/40]);e+=(e?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)}});
+ return s+`<path d="${e}" fill="none" stroke="${INK}" stroke-width="2.5"/>`}
+let CID=0;function curveSVG(T,w=4.5){const det=Wm[0][0]*Wm[1][1]-Wm[0][1]*Wm[1][0],Wi=[[Wm[1][1]/det,-Wm[0][1]/det],[-Wm[1][0]/det,Wm[0][0]/det]];
+ const lg=v=>Math.log(v/(1-v));let f="";
+ for(let k=1;k<400;k++){const t=(1-C)*(0.5-0.5*Math.cos(Math.PI*k/400));const z=[lg(t)-bv[0],lg(C+t)-bv[1]],x=[Wi[0][0]*z[0]+Wi[0][1]*z[1],Wi[1][0]*z[0]+Wi[1][1]*z[1]];
+  if(Math.abs(x[0])>3||Math.abs(x[1])>3)continue;const p=T(x);f+=(f?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)}
+ let e="";[[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]].forEach((c,i,arr)=>{if(!i)return;const a=arr[i-1];for(let m=0;m<=40;m++){const p=T([a[0]+(c[0]-a[0])*m/40,a[1]+(c[1]-a[1])*m/40]);e+=(e?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)}});
+ const id="cv"+(CID++);return `<clipPath id="${id}"><path d="${e}Z"/></clipPath><path d="${f}" fill="none" stroke="${RED}" stroke-width="${w}" clip-path="url(#${id})"/>`}
+
+const DX=[[-0.3175, -0.0304], [0.0627, -0.4152], [-0.4552, 0.7135], [0.3736, 0.5876], [-0.3135, -0.0682], [0.5989, 0.0576], [0.5969, 0.2756], [-0.2303, -0.3134], [-0.2331, 0.7325], [-0.3248, -0.1949], [0.5772, -0.0973], [0.5469, 0.3998], [0.6485, 0.0447], [0.3637, 0.6022], [-0.2684, 0.7694], [-0.9127, 0.1917], [0.2695, -0.4058], [0.1326, 0.7096], [-0.0518, 0.7506], [0.2985, -0.4163], [-0.0661, 0.1698], [-0.9105, 0.104], [0.2752, -0.4102], [0.3521, -0.3469], [-0.7255, 0.371], [0.3679, 0.6014], [0.58, 0.2194], [-0.3837, 0.6727], [-0.1945, 0.144], [-0.1021, 0.7361], [0.5582, -0.1684], [-0.3427, -0.0858], [0.0846, 0.729], [-0.7963, 0.2774], [-0.0699, -0.4601], [0.2044, 0.7532], [0.3189, -0.4041], [-0.2361, 0.7481], [-0.1156, 0.7487], [0.0168, -0.4512], [-0.5633, 0.5724], [0.1381, 0.7362], [-0.0037, 0.7374], [-0.5611, 0.6359], [0.633, 0.0472], [-0.2885, 0.7484], [-0.7207, 0.4781], [-0.3028, -0.1222], [-0.6239, 0.5753], [0.5832, -0.1184], [0.613, 0.2846], [-0.2563, -0.2956], [-0.0722, 0.7915], [0.258, -0.4103], [-0.6747, 0.4639], [0.2688, -0.4313], [0.4231, 0.5429], [0.5507, -0.1005], [0.311, 0.6486], [-0.0464, -0.4279], [-0.1261, -0.3917], [-0.3194, 0.7316], [-0.2858, 0.7132], [0.3901, 0.562], [-0.8321, 0.2729], [-0.0682, -0.4207], [-0.6546, 0.5641], [-0.152, -0.3633], [-0.908, 0.1152], [0.2292, 0.7099], [0.2971, 0.6687], [-0.8988, 0.1268], [-0.4365, 0.6834], [-0.4659, 0.6499], [-0.2758, 0.0521], [0.5123, -0.1879], [-0.3163, 0.0209], [-0.0792, -0.4349], [-0.0023, -0.442], [-0.6823, 0.5455], [-0.3093, -0.2904], [0.3358, -0.4238], [0.6154, 0.2793], [-0.6663, 0.5822], [-0.9077, 0.1459], [-0.0764, 0.7667], [-0.0226, -0.4476], [0.4998, 0.4665], [-0.0864, 0.7773], [-0.206, 0.0774], [-0.0133, 0.7739], [0.5229, -0.2002], [0.3528, 0.6425], [0.0349, 0.748], [-0.0065, 0.7295], [0.5657, 0.3932], [0.4393, 0.4887], [-0.0693, -0.4246], [0.5515, 0.3184], [-0.2879, -0.1984], [0.581, 0.2852], [0.5112, 0.4527], [-0.3882, 0.7061], [0.597, -0.1174], [-0.1201, 0.1798], [0.5515, 0.4441], [-0.0562, -0.4829], [-0.239, 0.7674], [0.5737, -0.118], [0.5453, -0.1706], [-0.8156, 0.3846], [0.5801, -0.1252], [0.4552, -0.2766], [0.5161, -0.2653], [0.5791, 0.2783], [-0.2847, -0.059], [0.4942, 0.5169], [-0.8056, 0.3278], [0.4147, 0.5757], [-0.2513, 0.7933], [-0.9069, 0.2287], [-0.5945, 0.5595], [-0.2466, 0.7642], [-0.5075, 0.6266], [-0.548, 0.6461], [0.1753, -0.4596], [0.5961, 0.2552], [0.4924, -0.3166], [0.1492, -0.4542], [0.382, 0.5536], [0.3945, -0.3518], [0.2241, 0.6986], [0.3331, 0.6094], [-0.3513, -0.1578], [0.6286, 0.0784], [0.5537, -0.1362], [-0.0926, 0.7629], [-0.3163, -0.0352], [-0.2032, -0.3746], [0.5389, 0.3967], [0.6141, -0.0387], [0.0661, 0.743], [0.4596, -0.3312], [-0.0672, -0.4106], [-0.8525, 0.2694], [0.1023, -0.4252], [-0.1908, -0.2983], [0.2533, -0.4895], [0.4652, -0.302], [0.0019, -0.4418], [0.4661, 0.4507], [-0.8419, 0.2235], [-0.2733, -0.1939], [0.5704, -0.0572], [0.0692, 0.7483], [-0.7648, 0.432], [-0.9121, -0.0024], [-0.2391, -0.2753], [0.5396, 0.4902], [-0.7129, 0.4748], [-0.2319, 0.0971], [0.3265, 0.6319], [-0.1689, -0.3403], [-0.3499, 0.7326], [-0.8386, 0.2875], [0.5011, 0.4562], [-0.0904, 0.1653], [-0.2837, 0.0392], [0.6086, 0.0208], [-0.6421, 0.5538], [0.0705, -0.449], [0.0246, 0.734], [0.5915, -0.0527], [0.1924, -0.4656], [-0.1115, 0.7758], [0.3923, -0.3784], [0.5438, -0.1837], [-0.3635, 0.7169], [0.5723, 0.31], [-0.4147, 0.6685], [0.3399, 0.0871], [-0.0812, 0.4734], [0.4844, -0.6462], [-0.4079, -0.5597], [0.3067, 0.1136], [-0.6104, -0.0578], [-0.6004, -0.2184], [0.1956, 0.3287], [0.2075, -0.7934], [0.3382, 0.181], [-0.5744, 0.1473], [-0.5649, -0.3873], [-0.5721, -0.0163], [-0.4099, -0.6843], [0.2082, -0.7279], [0.862, -0.1818], [-0.256, 0.4112], [-0.1293, -0.7103], [0.0705, -0.7543], [-0.3163, 0.429], [0.0533, -0.1444], [0.95, -0.1251], [-0.3733, 0.3969], [-0.3708, 0.3963], [0.7789, -0.4332], [-0.3826, -0.5754], [-0.6287, -0.1825], [0.368, -0.6955], [0.2045, -0.1297], [0.1232, -0.7866], [-0.5375, 0.1854], [0.3237, 0.0989], [-0.0926, -0.7581], [0.8194, -0.2798], [0.0641, 0.4237], [-0.1793, -0.6944], [-0.3281, 0.3768], [0.2534, -0.7333], [0.1273, -0.7337], [0.0376, 0.4625], [0.5887, -0.5443], [-0.0699, -0.7594], [0.0041, -0.7623], [0.5411, -0.6768], [-0.5933, -0.0445], [0.3197, -0.7353], [0.7412, -0.4658], [0.2982, 0.132], [0.6723, -0.5534], [-0.5467, 0.1162], [-0.6088, -0.2067], [0.2329, 0.3166], [0.0578, -0.7535], [-0.3279, 0.3995], [0.726, -0.4781], [-0.2341, 0.4335], [-0.4255, -0.57], [-0.6111, 0.0841], [-0.2884, -0.6849], [0.0867, 0.4229], [0.1436, 0.4306], [0.2915, -0.7166], [0.2894, -0.7508], [-0.4538, -0.5616], [0.7699, -0.3247], [0.07, 0.4772], [0.6658, -0.5625], [0.198, 0.346], [0.901, -0.1473], [-0.2103, -0.6313], [-0.27, -0.6032], [0.8928, -0.1274], [0.4561, -0.6516], [0.4239, -0.6839], [0.2322, -0.0818], [-0.5139, 0.2012], [0.3009, 0.0134], [0.1086, 0.4386], [0.0336, 0.456], [0.6377, -0.4804], [0.2903, 0.2175], [-0.3011, 0.3606], [-0.5831, -0.2971], [0.6479, -0.5163], [0.894, -0.183], [0.1017, -0.7594], [0.0241, 0.4208], [-0.5185, -0.4723], [0.1081, -0.7647], [0.2198, -0.0447], [-0.0735, -0.7654], [-0.4844, 0.2032], [-0.3445, -0.6427], [-0.019, -0.7795], [-0.0457, -0.7467], [-0.5546, -0.3885], [-0.4874, -0.5319], [0.0819, 0.4193], [-0.5678, -0.2822], [0.2871, 0.2032], [-0.6073, -0.254], [-0.4834, -0.4603], [0.3857, -0.7138], [-0.5967, 0.1309], [0.121, -0.1665], [-0.4871, -0.4504], [0.0535, 0.4035], [0.2342, -0.7834], [-0.5782, 0.1184], [-0.553, 0.198], [0.8006, -0.3387], [-0.5776, 0.1085], [-0.5044, 0.2322], [-0.4817, 0.3129], [-0.5847, -0.2579], [0.3547, 0.0714], [-0.4903, -0.5182], [0.7961, -0.3157], [-0.387, -0.5463], [0.2331, -0.761], [0.8554, -0.2516], [0.6197, -0.5513], [0.2642, -0.7335], [0.4913, -0.6775], [0.574, -0.598], [-0.1813, 0.4666], [-0.5938, -0.2382], [-0.4641, 0.2812], [-0.175, 0.4606], [-0.4082, -0.6091], [-0.4607, 0.3448], [-0.2856, -0.6746], [-0.3571, -0.591], [0.307, 0.1304], [-0.5874, -0.1042], [-0.5508, 0.1422], [0.1092, -0.7311], [0.2993, 0.0806], [0.1657, 0.3465], [-0.5749, -0.36], [-0.6129, 0.0691], [-0.0927, -0.7223], [-0.3984, 0.3274], [0.1235, 0.4398], [0.886, -0.269], [-0.1407, 0.4985], [0.2468, 0.2724], [-0.2679, 0.4006], [-0.4642, 0.2775], [0.0074, 0.4748], [-0.5395, -0.4899], [0.8321, -0.2957], [0.2903, 0.2169], [-0.6195, 0.0127], [-0.0441, -0.7166], [0.7713, -0.438], [0.9291, -0.0176], [0.2673, 0.2622], [-0.4828, -0.4871], [0.7064, -0.4505], [0.2747, -0.1138], [-0.3666, -0.6092], [0.1758, 0.358], [0.3542, -0.7267], [0.8781, -0.2366], [-0.5272, -0.5124], [0.0997, -0.1484], [0.2914, -0.0194], [-0.6134, -0.0081], [0.6499, -0.5507], [-0.0595, 0.4329], [-0.0474, -0.764], [-0.574, 0.0519], [-0.2073, 0.4409], [0.1205, -0.7635], [-0.3768, 0.3625], [-0.5632, 0.227], [0.3008, -0.7433], [-0.5639, -0.2765], [0.4106, -0.6783]];const DY=[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1];const F={"step": 0, "d1": [false, false, false, false, false, false, false, false, false, false, false, false], "d2": [false, false, false, false, false, false, false, true, false, false, false, false], "acc": 50};const P=null;
+const W=1000,HH=470,N=12,tp=24,gap=(HH-90)/(N-1),cols=[110,400,690,900];
+const ys=n=>n==1?[tp+gap*(N-1)/2]:n==2?[tp+gap*3,tp+gap*8]:[...Array(n)].map((_,i)=>tp+i*gap);
+const L=[{n:2},{n:12,d:F.d1,p:P?P.d1:null},{n:12,d:F.d2,p:P?P.d2:null},{n:1}],Y=L.map(l=>ys(l.n));
+const dead=(l,i)=>L[l].d?L[l].d[i]:false,isNew=(l,i)=>L[l].d&&L[l].d[i]&&(!L[l].p||!L[l].p[i]);
+let s="";
+for(let l=0;l<3;l++)Y[l].forEach((a,i)=>Y[l+1].forEach((b,j)=>{const off=dead(l,i)||dead(l+1,j);
+ s+=`<line x1="${cols[l]}" y1="${a}" x2="${cols[l+1]}" y2="${b}" stroke="${off?INK:RED}" stroke-opacity="${off?.05:.22}" stroke-width="1.3"/>`}));
+L.forEach((ly,l)=>Y[l].forEach((y,i)=>{const x=cols[l],r=l==0||l==3?20:15;
+ if(l==0||l==3){s+=`<circle cx="${x}" cy="${y}" r="${r}" fill="${PAPER}" stroke="${INK}" stroke-width="3"/><text x="${x}" y="${y+7}" text-anchor="middle" font-family="DejaVu Serif" font-style="italic" font-size="19" fill="${INK}">${l==0?(i?"x₂":"x₁"):"y"}</text>`;return}
+ if(dead(l,i)){s+=`<circle cx="${x}" cy="${y}" r="${r}" fill="${PAPER}"/><circle cx="${x}" cy="${y}" r="${r}" fill="${INK}" fill-opacity=".12" stroke="${INK}" stroke-opacity=".35" stroke-width="1.5"/><path d="M${x-6} ${y-6}L${x+6} ${y+6}M${x+6} ${y-6}L${x-6} ${y+6}" stroke="${INK}" stroke-width="2.2"/>`;
+  if(isNew(l,i))s+=`<circle cx="${x}" cy="${y}" r="${r+6}" fill="none" stroke="${RED}" stroke-width="3"/>`}
+ else s+=`<circle cx="${x}" cy="${y}" r="${r}" fill="${RED}"/>`}));
+["ENTRADA","CAPA 1","CAPA 2","SALIDA"].forEach((t,l)=>s+=`<text x="${cols[l]}" y="${HH-4}" text-anchor="middle" font-family="Anton" font-size="17" letter-spacing="2" fill="${INK}" fill-opacity=".6">${t}</text>`);
+document.getElementById("n").innerHTML=s;
+{const W=252,H=150,X=z=>W/2+z*(W/2-10)/3,Yf=v=>H-22-v*(H-34)/3;let g=`<line x1="0" y1="${Yf(0)}" x2="${W}" y2="${Yf(0)}" stroke="${INK}" stroke-opacity=".35"/><line x1="${X(0)}" y1="0" x2="${X(0)}" y2="${H}" stroke="${INK}" stroke-opacity=".35"/>`;
+ g+=`<path d="M${X(-3)} ${Yf(0)} L${X(0)} ${Yf(0)} L${X(3)} ${Yf(3)}" fill="none" stroke="${RED}" stroke-width="4"/>`;document.getElementById("f").innerHTML=g}
+{const W=252,H=190,R=1.0,T=([x,y])=>[W/2+x/R*(H/2-6),H/2-y/R*(H/2-6)];let g="";DX.forEach((p,i)=>{const q=T(p);g+=DY[i]?`<circle cx="${q[0]}" cy="${q[1]}" r="2.6" fill="${RED}"/>`:`<circle cx="${q[0]}" cy="${q[1]}" r="2.2" fill="${PAPER}" stroke="${INK}" stroke-width="1.2"/>`});document.getElementById("d").innerHTML=g}
+</script>
+</body></html>

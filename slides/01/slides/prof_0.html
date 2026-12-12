@@ -1,0 +1,32 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../assets/katex/katex.min.css"><script src="../assets/katex/katex.min.js"></script><style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1600px;height:900px;overflow:hidden;font-family:'DejaVu Sans',sans-serif}
+.slide{position:relative;width:1600px;height:900px;overflow:hidden;background:#F3EDE2;color:#1A1A1A}
+.kicker{position:absolute;left:96px;top:70px;font-size:17px;letter-spacing:8px;font-weight:bold;color:#E63027}
+h1{position:absolute;left:92px;top:100px;font-family:Anton;font-weight:400;font-size:66px;line-height:1.05}
+h1 span{color:#E63027}
+.ref{position:absolute;left:96px;bottom:24px;font-size:13px;opacity:.6}.ref b{font-weight:bold;letter-spacing:1px;margin-right:10px}
+.num{position:absolute;right:96px;bottom:22px;font-family:Anton;font-size:28px}
+.a{position:absolute}
+.lbl{font-family:Anton;font-size:20px;letter-spacing:2px}
+.big{font-family:Anton;line-height:1}
+.t{font-size:21px;line-height:1.45;opacity:.8}
+.rule{border-top:6px solid #1A1A1A}
+</style></head><body><div class="slide">
+<div class="kicker">05 APROXIMACIÓN UNIVERSAL</div>
+<h1>LA PROFUNDIDAD <span>AHORRA NEURONAS</span></h1>
+
+<div class="a" style="left:96px;top:236px;width:1040px;border-top:6px solid #E63027;padding-top:14px">
+ <div class="lbl" style="color:#E63027">TEOREMA, TELGARSKY</div>
+ <div style="font-size:27px;line-height:1.65;margin-top:26px">
+  <p>Para todo entero positivo <span data-tex="k"></span>, existe una función <span data-tex="f:[0,1]\to[0,1]"></span> que una red ReLU con <span data-tex="\Theta(k^3)"></span> capas y <span data-tex="\Theta(1)"></span> neuronas por capa calcula exactamente.</p>
+  <p style="margin-top:30px">Cualquier red de profundidad <span data-tex="O(k)"></span> que aproxime a <span data-tex="f"></span> necesita <span data-tex="\Omega(2^k)"></span> neuronas.</p>
+  <p style="margin-top:30px;opacity:.7;font-size:23px">En otras palabras, con poca profundidad el ancho tiene que crecer de forma exponencial.</p>
+ </div>
+</div>
+<div class="a" style="left:1214px;top:236px;width:290px;height:377px;border:3px solid #1A1A1A;padding:8px;background:#F3EDE2"><img src="../assets/img/foto_telgarsky.png" style="width:100%;height:100%;object-fit:cover;display:block"></div>
+<div class="a" style="left:1214px;top:632px;width:290px;text-align:center"><div style="font-family:Anton;font-size:24px">MATUS TELGARSKY</div><div style="font-size:16px;opacity:.7;margin-top:4px">Lo demostró en 2016</div></div>
+
+<div class="ref"><b>Lectura</b>Telgarsky, M. (2016). Benefits of depth in neural networks. <i>Proceedings of COLT</i>, 49, 1517–1539.</div>
+<div class="num">60</div>
+</div><script>document.querySelectorAll('[data-tex]').forEach(e=>katex.render(e.dataset.tex,e,{throwOnError:false}));</script></body></html>

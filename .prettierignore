@@ -3,12 +3,10 @@ dist/
 node_modules/
 pnpm-lock.yaml
 public/
-referencias/
-src/data/galeria.json
-src/lab/
-src/scripts/anim.js
-src/clases/
-tools/rest.txt
+slides/
+src/data/gallery.json
+src/city/
+src/scripts/canvas.js
+src/lessons/
 README.md
 src/styles/
-tools/build-data.mjs

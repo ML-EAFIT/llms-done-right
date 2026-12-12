@@ -2,7 +2,7 @@
 
 # LLMs Done Right
 
-**Seminario sobre modelos de lenguaje**
+**A seminar on language models**
 <br />
 Jerónimo Hoyos Botero
 
@@ -10,45 +10,47 @@ Jerónimo Hoyos Botero
 
 <br />
 
-La web del seminario. Tiene tres partes. La portada explica el seminario y lleva una tarjeta por clase que abre su PDF. La ciudad 3D muestra 138 arquitecturas de LLM reales. La página de referencias reúne los papers de cada clase y los cursos en los que se apoya. Es una web estática hecha con Astro.
+The seminar website. It has three parts. The home page presents the seminar and has one card per lesson that opens its PDF. The 3D city shows 138 real LLM architectures. The references page gathers the papers and books used in each lesson. It is a static site built with Astro, and its content is in Spanish.
 
-## Clases
+## Lessons
 
-| # | Clase | Diapositivas |
+| # | Lesson | Slides |
 |---|---|---|
-| 01 | Redes neuronales y su historia | 65 láminas |
-| 02 | Arquitecturas | en preparación |
+| 01 | Redes neuronales y su historia | 66 slides |
+| 02 | Arquitecturas | in preparation |
 
-## Abrirlo en local
+The editable source of each deck is in `slides/01` and `slides/02`. How to rebuild it is in `slides/README.md`.
 
-Hace falta Node 22 o más reciente y pnpm.
+## Run it locally
+
+You need Node 22 or newer and pnpm.
 
 ```
 pnpm install
 pnpm dev        # http://localhost:4321
 ```
 
-## Agregar una clase o su PDF
+## Add a lesson or its PDF
 
-1. Datos en `src/data/clases.ts`. Nombre, resumen, el color de sus diapositivas y el número de láminas, o `null` si el PDF aún no está.
-2. Portada en `src/assets/portadas/0X.png`, la primera diapositiva del deck.
-3. PDF en `public/clases/0X/slides.pdf`.
-4. Referencias en `src/clases/0X/Referencias.astro`, un `<li>` por referencia.
+1. Data in `src/data/lessons.ts`. Name, summary, slide color and number of slides, or `null` if the PDF is not ready.
+2. Cover in `src/assets/covers/0X.png`, the first slide of the deck.
+3. PDF in `public/clases/0X/slides.pdf`.
+4. References in `src/lessons/0X/References.astro`, one `<li>` per reference.
 
-`pnpm test` comprueba que no falte nada.
+`pnpm test` checks that nothing is missing.
 
-## Comprobaciones
+## Checks
 
 ```
-pnpm check      # tipos
+pnpm check      # types
 pnpm lint       # ESLint
-pnpm test       # integridad del contenido y contraste de colores
-pnpm redaccion  # signos que el curso no usa en la prosa
-pnpm build      # la web en dist/
+pnpm test       # content integrity and color contrast
+pnpm prose      # punctuation the course does not use in its prose
+pnpm build      # the site in dist/
 ```
 
-Cada push a `main` corre las cinco y publica en GitHub Pages.
+Every push to `main` runs all five and publishes to GitHub Pages.
 
-## Créditos
+## Credits
 
-Los datos de la ciudad 3D vienen de la [LLM Architecture Gallery](https://sebastianraschka.com/llm-architecture-gallery/) de Sebastian Raschka. El seminario se apoya en CME 295, CS336, CS312 Alchemy, LLM Math y Zero to Hero, citados en la página de referencias.
+The data of the 3D city comes from the [LLM Architecture Gallery](https://sebastianraschka.com/llm-architecture-gallery/) by Sebastian Raschka.

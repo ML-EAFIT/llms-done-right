@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../assets/katex/katex.min.css"><script src="../assets/katex/katex.min.js"></script><script src="../assets/neuron.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1600px;height:900px;overflow:hidden;font-family:'DejaVu Sans',sans-serif}
+.slide{position:relative;width:1600px;height:900px;overflow:hidden;background:#F3EDE2;color:#1A1A1A}
+.kicker{position:absolute;left:96px;top:70px;font-size:17px;letter-spacing:8px;font-weight:bold;color:#E63027}
+h1{position:absolute;left:92px;top:100px;font-family:Anton;font-weight:400;font-size:66px;line-height:1.05}
+h1 span{color:#E63027}
+.year{position:absolute;right:96px;top:122px;border:2px solid #1A1A1A;padding:8px 16px;font-size:17px}
+.lbl{font-family:Anton;font-size:20px;letter-spacing:2px;color:#E63027}
+.blk{border-top:6px solid #1A1A1A;padding-top:14px;margin-bottom:26px}
+.blk.red{border-top-color:#E63027}
+.eq{font-size:30px;margin-top:6px}
+.val{font-family:Anton;font-size:40px;line-height:1.1;margin-top:4px}
+.tag{display:inline-block;margin-top:6px;white-space:nowrap;padding:7px 14px;font-size:17px;font-weight:bold;letter-spacing:1px}
+.tag.bad{border:2px solid #E63027;color:#E63027}
+.tag.good{background:#1A1A1A;color:#F3EDE2}
+.ref{position:absolute;left:96px;bottom:24px;font-size:13px;color:#1A1A1A;opacity:.6}.ref b{font-weight:bold;letter-spacing:1px;margin-right:10px}
+.num{position:absolute;right:96px;bottom:22px;font-family:Anton;font-size:28px}
+
+</style></head><body><div class="slide">
+<div class="kicker">01 LA NEURONA ARTIFICIAL</div>
+<h1>LA IDEA, <span>CONSTRUIR PULSOS</span></h1>
+
+<div style="position:absolute;left:96px;top:236px;width:1408px;display:grid;grid-template-columns:1fr 60px 1fr 60px 1fr;align-items:start">
+ <div class="blk"><div class="lbl" style="color:#1A1A1A">1. LA SIGMOIDE SE VUELVE ESCALÓN</div><svg id="a" width="400" height="360" style="display:block;margin-top:8px"></svg><div class="eq" style="font-size:26px;text-align:center" data-tex="\sigma(k\,x),\quad k \to \infty"></div></div>
+ <div style="padding-top:190px;text-align:center"><svg width="50" height="24"><line x1="2" y1="12" x2="34" y2="12" stroke="#1A1A1A" stroke-width="3"/><path d="M48 12 l-15 -8 l0 16 z" fill="#1A1A1A"/></svg></div>
+ <div class="blk"><div class="lbl" style="color:#1A1A1A">2. DOS ESCALONES HACEN UN PULSO</div><svg id="b" width="400" height="360" style="display:block;margin-top:8px"></svg><div class="eq" style="font-size:26px;text-align:center" data-tex="\sigma\big(k(x-a)\big) - \sigma\big(k(x-b)\big)"></div></div>
+ <div style="padding-top:190px;text-align:center"><svg width="50" height="24"><line x1="2" y1="12" x2="34" y2="12" stroke="#1A1A1A" stroke-width="3"/><path d="M48 12 l-15 -8 l0 16 z" fill="#1A1A1A"/></svg></div>
+ <div class="blk red"><div class="lbl">3. MUCHOS PULSOS, CUALQUIER FUNCIÓN</div><svg id="c" width="400" height="360" style="display:block;margin-top:8px"></svg><div class="eq" style="font-size:26px;text-align:center" data-tex="\textstyle\sum_i f(x_i)\cdot\text{pulso}_i(x)"></div></div>
+</div>
+<div class="num">99</div>
+</div>
+<script>
+document.querySelectorAll('[data-tex]').forEach(e=>katex.render(e.dataset.tex,e,{throwOnError:false}));
+
+const Wm=[[3.03,-1.75],[1.75,3.03]],bv=[-0.5,0.5],C=0.4,sg=z=>1/(1+Math.exp(-z));
+const Lz=([x,y])=>[Wm[0][0]*x+Wm[0][1]*y+bv[0],Wm[1][0]*x+Wm[1][1]*y+bv[1]];
+const H=p=>Lz(p).map(sg);
+const G=p=>{const h=H(p);return h[1]-h[0]-C};
+let seed=12;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+const pts=[];while(pts.length<110){const p=[-0.94+1.88*rnd(),-0.94+1.88*rnd()],g=G(p);if(Math.abs(g)>0.04)pts.push([p,g>0?1:0])}
+const dot=(q,v)=>v?`<circle cx="${q[0]}" cy="${q[1]}" r="8.5" fill="${RED}"/>`:`<circle cx="${q[0]}" cy="${q[1]}" r="7" fill="${PAPER}" stroke="${INK}" stroke-width="3"/>`;
+// marco: mapea con map y ajusta al cuadro WxH
+function frame(map,W,H0){
+ let xs=[],ys=[];for(let i=0;i<=40;i++)for(let j=0;j<=40;j++){const q=map([-1+i/20,-1+j/20]);xs.push(q[0]);ys.push(q[1])}
+ const mnx=Math.min(...xs),mxx=Math.max(...xs),mny=Math.min(...ys),mxy=Math.max(...ys),S=Math.min((W-40)/(mxx-mnx),(H0-40)/(mxy-mny));
+ const ox=(W-(mxx-mnx)*S)/2,oy=(H0-(mxy-mny)*S)/2;
+ return p=>{const q=map(p);return [ox+(q[0]-mnx)*S,oy+(mxy-q[1])*S]}}
+function gridSVG(T){let s="";for(let k=0;k<=16;k++){const t=-1+k/8;let a="",b="";for(let m=0;m<=80;m++){const u=-1+m/40,p=T([t,u]),q=T([u,t]);a+=(m?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1);b+=(m?"L":"M")+q[0].toFixed(1)+" "+q[1].toFixed(1)}
+ const ax=k==8;s+=`<path d="${a}" fill="none" stroke="${INK}" stroke-opacity="${ax?.5:.2}" stroke-width="${ax?2:1.2}"/><path d="${b}" fill="none" stroke="${INK}" stroke-opacity="${ax?.5:.2}" stroke-width="${ax?2:1.2}"/>`}
+ let e="";[[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]].forEach((c,i,arr)=>{if(!i)return;const a=arr[i-1];for(let m=0;m<=40;m++){const p=T([a[0]+(c[0]-a[0])*m/40,a[1]+(c[1]-a[1])*m/40]);e+=(e?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)}});
+ return s+`<path d="${e}" fill="none" stroke="${INK}" stroke-width="2.5"/>`}
+let CID=0;function curveSVG(T,w=4.5){const det=Wm[0][0]*Wm[1][1]-Wm[0][1]*Wm[1][0],Wi=[[Wm[1][1]/det,-Wm[0][1]/det],[-Wm[1][0]/det,Wm[0][0]/det]];
+ const lg=v=>Math.log(v/(1-v));let f="";
+ for(let k=1;k<400;k++){const t=(1-C)*(0.5-0.5*Math.cos(Math.PI*k/400));const z=[lg(t)-bv[0],lg(C+t)-bv[1]],x=[Wi[0][0]*z[0]+Wi[0][1]*z[1],Wi[1][0]*z[0]+Wi[1][1]*z[1]];
+  if(Math.abs(x[0])>3||Math.abs(x[1])>3)continue;const p=T(x);f+=(f?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)}
+ let e="";[[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]].forEach((c,i,arr)=>{if(!i)return;const a=arr[i-1];for(let m=0;m<=40;m++){const p=T([a[0]+(c[0]-a[0])*m/40,a[1]+(c[1]-a[1])*m/40]);e+=(e?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)}});
+ const id="cv"+(CID++);return `<clipPath id="${id}"><path d="${e}Z"/></clipPath><path d="${f}" fill="none" stroke="${RED}" stroke-width="${w}" clip-path="url(#${id})"/>`}
+
+
+const sgm=z=>1/(1+Math.exp(-Math.max(-60,Math.min(60,z))));
+function axes(W,HH,xl,xh,yl,yh,pad=30){const X=x=>pad+(x-xl)/(xh-xl)*(W-2*pad),Y=y=>HH-pad-(y-yl)/(yh-yl)*(HH-2*pad);
+ let s=`<line x1="${pad}" y1="${Y(Math.max(yl,0))}" x2="${W-pad}" y2="${Y(Math.max(yl,0))}" stroke="${INK}" stroke-opacity=".35"/>`;return {X,Y,s}}
+function curve(A,f,xl,xh,col,w,dash){let p="";for(let i=0;i<=400;i++){const x=xl+(xh-xl)*i/400;p+=(i?"L":"M")+A.X(x).toFixed(1)+" "+A.Y(f(x)).toFixed(1)}return `<path d="${p}" fill="none" stroke="${col}" stroke-width="${w}" ${dash?'stroke-dasharray="9 7"':''}/>`}
+
+{const A=axes(400,360,-3,3,-0.1,1.1);let s=A.s;[[1,.3],[4,.6],[40,1]].forEach(([k,o])=>s+=curve(A,x=>sgm(k*x),-3,3,INK,4,false).replace('stroke="'+INK+'"','stroke="'+INK+'" stroke-opacity="'+o+'"'));
+ s+=`<text x="${A.X(1.2)}" y="${A.Y(0.45)}" font-family="DejaVu Sans" font-size="16" fill="${INK}" fill-opacity=".6">k = 1</text><text x="${A.X(0.15)}" y="${A.Y(0.08)}" font-family="DejaVu Sans" font-size="16" fill="${INK}">k = 40</text>`;
+ document.getElementById("a").innerHTML=s}
+{const A=axes(400,360,-3,3,-0.1,1.1),k=12,a=-1,b=1;let s=A.s;
+ s+=curve(A,x=>sgm(k*(x-a)),-3,3,INK,2.5,true)+curve(A,x=>sgm(k*(x-b)),-3,3,INK,2.5,true).replace('stroke="'+INK+'"','stroke="'+INK+'" stroke-opacity=".45"');
+ s+=curve(A,x=>sgm(k*(x-a))-sgm(k*(x-b)),-3,3,RED,5,false);
+ s+=`<text x="${A.X(a)}" y="${A.Y(0)+24}" text-anchor="middle" font-family="DejaVu Serif" font-style="italic" font-size="20" fill="${INK}">a</text><text x="${A.X(b)}" y="${A.Y(0)+24}" text-anchor="middle" font-family="DejaVu Serif" font-style="italic" font-size="20" fill="${INK}">b</text>`;
+ document.getElementById("b").innerHTML=s}
+{const A=axes(400,360,0,1,-0.9,1.1),f=x=>0.6*Math.sin(2*Math.PI*x)+0.3*x,N=8,k=200;let s=A.s;
+ for(let i=0;i<N;i++){const a=i/N,b=(i+1)/N,h=f((a+b)/2);s+=`<rect x="${A.X(a)+1}" y="${Math.min(A.Y(h),A.Y(0))}" width="${A.X(b)-A.X(a)-2}" height="${Math.abs(A.Y(h)-A.Y(0))}" fill="${RED}" fill-opacity=".18"/>`}
+ s+=curve(A,f,0,1,INK,3,true);
+ s+=curve(A,x=>{let v=0;for(let i=0;i<N;i++){const a=i/N,b=(i+1)/N;v+=f((a+b)/2)*(sgm(k*(x-a))-sgm(k*(x-b)))}return v},0,1,RED,4,false);
+ document.getElementById("c").innerHTML=s}
+</script>
+</body></html>

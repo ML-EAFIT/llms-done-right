@@ -1,224 +1,92 @@
 ---
+import '@/styles/course.css';
+import type { ImageMetadata } from 'astro';
 import { Image } from 'astro:assets';
-
-import Enlace from '@/components/Enlace.astro';
-import Pie from '@/components/Pie.astro';
-import { CLASES } from '@/data/clases';
-import { CURSO, FUENTES, GALERIA_RASCHKA } from '@/data/curso';
-import Curso from '@/layouts/Curso.astro';
-import { estiloClase } from '@/lib/color';
-import { portada } from '@/lib/portadas';
+import Footer from '@/components/Footer.astro';
+import { COURSE, RASCHKA_GALLERY } from '@/data/course';
+import { LESSONS } from '@/data/lessons';
+import Layout from '@/layouts/Layout.astro';
+import { accentStyle } from '@/lib/color';
 import { url } from '@/lib/url';
 
+const covers = import.meta.glob<{ default: ImageMetadata }>('/src/assets/covers/*.png', { eager: true });
 ---
 
-<Curso title="LLMs Done Right" description={CURSO.description}>
-	<header class="banner ciudad">
+<Layout title="LLMs Done Right" description={COURSE.description}>
+	<header class="banner city">
 		<canvas
 			class="bg"
-			id="ciudad"
+			id="city"
 			aria-label="Ciudad 3D de 138 arquitecturas. Arrastra para girar, clic en una torre para abrirla"
 		></canvas>
-		<span class="pista">la ciudad de los LLM. arrastra y haz clic</span>
+		<span class="drag-hint">la ciudad de los LLM. arrastra y haz clic</span>
 		<div class="banner-inner">
-			<span class="pastilla">Seminario de modelos de lenguaje</span>
-			<h1>
-				LLMs
-				<br />
-				Done Right
-			</h1>
+			<span class="pill">Seminario de modelos de lenguaje</span>
+			<h1>LLMs<br />Done Right</h1>
 			<p class="lead">Del perceptrón al Transformer moderno, con cada dato citado de su paper.</p>
 			<div class="ctas">
-				<a class="btn primary" href="#clases">
-					Ver las clases
-				</a>
-				<a class="btn" href={url('ciudad/')}>
-					Explorar la ciudad 3D
-				</a>
+				<a class="btn primary" href="#clases">Ver las clases</a>
+				<a class="btn" href={url('ciudad/')}>Explorar la ciudad 3D</a>
 			</div>
 		</div>
 	</header>
 
-	<section class="bloque sobre" aria-label="Sobre el curso">
-		<div class="sobre-texto">
-			<p class="sobre-lead">
+	<section class="about" aria-label="Sobre el curso">
+		<div class="about-text">
+			<p class="about-lead">
 				Un seminario para entrar en el mundo de los modelos de lenguaje, que cambia cada semana. En estas
 				clases verás los fundamentos para construir un modelo de lenguaje desde cero y las claves para
 				entender los de hoy.
 			</p>
-			<dl class="ficha">
+			<dl class="facts">
 				<dt>Requisitos</dt>
 				<dd>Conocimientos básicos de machine learning</dd>
 			</dl>
 		</div>
-		<div class="sobre-anim">
-			<canvas data-anim="siguiente" aria-hidden="true"></canvas>
-		</div>
-		<div class="sobre-pie">
-			<span class="bases-label">Se apoya en</span>
-			<ul class="bases">
-				{FUENTES.map((f) => (
-					<li>
-						<Enlace class="bases-chip" href={f.href}>
-							{f.corto}
-						</Enlace>
-					</li>
-				))}
-			</ul>
-		</div>
+		<div class="about-anim"><canvas data-anim="next" aria-hidden="true"></canvas></div>
 	</section>
 
-	<section class="bloque" id="clases" aria-labelledby="clases-t">
-		<div class="bloque-head">
+	<section id="clases" aria-labelledby="clases-t">
+		<div class="block-head">
 			<h2 id="clases-t">Clases</h2>
-			<a class="ver-todo" href={url('referencias/')}>
-				Referencias
-			</a>
+			<a class="see-all" href={url('referencias/')}>Referencias</a>
 		</div>
-		<div class="clases">
-			{CLASES.map((c) => {
-				const img = portada(c.num);
-				// Sin PDF todavía la tarjeta no enlaza a nada.
-				const listo = c.laminas !== null;
-				const Tarjeta = listo ? 'a' : 'div';
-				return (
-					<Tarjeta
-						class:list={['clase', { pendiente: !listo }]}
-						href={listo ? url(`clases/${c.num}/slides.pdf`) : undefined}
-						style={estiloClase(c.color)}
-					>
-						<div class="clase-media">
-							<Image src={img} alt="" widths={[480, 800, 1200]} sizes="(max-width: 700px) 100vw, 580px" />
-						</div>
-						<div class="clase-body">
-							<span class="clase-num">Clase {c.num}</span>
-							<h3 class="clase-name">{c.nombre}</h3>
-							<p class="clase-desc">{c.resumen}</p>
-							<span class="clase-ir">{listo ? 'Abrir el PDF' : 'PDF en preparación'}</span>
-						</div>
-					</Tarjeta>
-				);
-			})}
+		<div class="lessons">
+			{
+				LESSONS.map((l) => {
+					const ready = l.slides !== null;
+					const Card = ready ? 'a' : 'div';
+					return (
+						<Card
+							class:list={['lesson', { pending: !ready }]}
+							href={ready ? url(`clases/${l.num}/slides.pdf`) : undefined}
+							style={accentStyle(l.color)}
+						>
+							<div class="lesson-media">
+								<Image
+									src={covers[`/src/assets/covers/${l.num}.png`].default}
+									alt=""
+									widths={[480, 800, 1200]}
+									sizes="(max-width: 700px) 100vw, 580px"
+								/>
+							</div>
+							<div class="lesson-body">
+								<span class="lesson-num">Clase {l.num}</span>
+								<h3 class="lesson-name">{l.name}</h3>
+								<p class="lesson-desc">{l.summary}</p>
+								<span class="lesson-go">{ready ? 'Abrir el PDF' : 'PDF en preparación'}</span>
+							</div>
+						</Card>
+					);
+				})
+			}
 		</div>
 	</section>
-	<Pie>
-		Datos de modelos de <Enlace href={GALERIA_RASCHKA}>Sebastian Raschka</Enlace>
-	</Pie>
-</Curso>
+	<Footer>
+		Datos de modelos de <a href={RASCHKA_GALLERY} target="_blank" rel="noopener">Sebastian Raschka</a>
+	</Footer>
+</Layout>
 
 <script>
-	import { montarCiudad } from '@/scripts/portada';
-
-	montarCiudad();
+	import '@/scripts/hero';
 </script>
-
-<style>
-	.ctas {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.6rem;
-	}
-	.sobre {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		background: var(--panel);
-		border: 1px solid var(--line);
-		border-radius: var(--r);
-		overflow: hidden;
-	}
-	.sobre-texto {
-		display: flex;
-		flex-direction: column;
-		justify-content: center;
-		gap: 1.2rem;
-		padding: 2rem;
-	}
-	.sobre-lead {
-		font-size: 1.15rem;
-		line-height: 1.65;
-		color: var(--text);
-	}
-	.sobre-anim {
-		position: relative;
-		min-height: 280px;
-		background: var(--bg);
-		border-left: 1px solid var(--line);
-	}
-	.sobre-anim canvas {
-		position: absolute;
-		inset: 0;
-		display: block;
-		width: 100%;
-		height: 100%;
-	}
-	.sobre-pie {
-		grid-column: 1 / -1;
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.7rem 1rem;
-		padding: 1rem 2rem;
-		border-top: 1px solid var(--line);
-	}
-	.ficha {
-		margin: 0;
-		padding-top: 1.1rem;
-		border-top: 1px solid var(--line);
-	}
-	.ficha dt,
-	.bases-label {
-		font-size: var(--fs-label);
-		font-weight: 600;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
-		color: var(--muted);
-	}
-	.ficha dt {
-		margin-bottom: 0.3rem;
-	}
-	.ficha dd {
-		margin: 0;
-		font-size: 0.92rem;
-		color: var(--text);
-	}
-	.bases {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.4rem;
-		list-style: none;
-	}
-	.bases :global(.bases-chip) {
-		display: inline-block;
-		font-size: var(--fs-meta);
-		text-decoration: none;
-		color: var(--text-2);
-		background: var(--panel-2);
-		border: 1px solid var(--line);
-		border-radius: 999px;
-		padding: 0.3rem 0.85rem;
-		transition:
-			border-color 0.2s,
-			color 0.2s;
-	}
-	.bases :global(.bases-chip:hover) {
-		border-color: var(--line-2);
-		color: var(--text);
-	}
-	@media (max-width: 860px) {
-		.sobre {
-			grid-template-columns: 1fr;
-		}
-		.sobre-anim {
-			min-height: 240px;
-			order: -1;
-			border-left: 0;
-			border-bottom: 1px solid var(--line);
-		}
-		.sobre-texto {
-			padding: 1.4rem;
-		}
-		.sobre-pie {
-			padding: 1rem 1.4rem;
-		}
-	}
-</style>

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../assets/katex/katex.min.css"><script src="../assets/katex/katex.min.js"></script><script src="../assets/neuron.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1600px;height:900px;overflow:hidden;font-family:'DejaVu Sans',sans-serif}
+.slide{position:relative;width:1600px;height:900px;overflow:hidden;background:#F3EDE2;color:#1A1A1A}
+.kicker{position:absolute;left:96px;top:70px;font-size:17px;letter-spacing:8px;font-weight:bold;color:#E63027}
+h1{position:absolute;left:92px;top:100px;font-family:Anton;font-weight:400;font-size:66px;line-height:1.05}
+h1 span{color:#E63027}
+.prog{position:absolute;right:96px;top:76px;display:flex;gap:8px;align-items:center}
+.prog i{display:block;width:24px;height:8px;background:#1A1A1A;opacity:.15}
+.prog i.on{background:#E63027;opacity:1}
+.prog i.done{background:#1A1A1A;opacity:.7}
+.big{position:absolute;left:0;right:0;top:400px;text-align:center;font-size:96px}
+.fn{position:absolute;left:96px;top:214px;width:1408px;border-top:6px solid #1A1A1A;padding-top:12px;display:flex;align-items:center;gap:40px}
+.lbl{font-family:Anton;font-size:20px;letter-spacing:2px;color:#E63027}
+.fn .eq{font-size:34px}
+.fn .vals{margin-left:auto;font-size:20px}
+.dg{position:absolute;left:96px;top:318px}
+.steps{position:absolute;left:96px;top:660px;width:1408px;border-top:6px solid #E63027;padding-top:12px}
+.steps .row{display:flex;align-items:center;gap:60px;margin-top:14px;font-size:30px}
+.ref{position:absolute;left:96px;bottom:24px;font-size:13px;color:#1A1A1A;opacity:.6}.ref b{font-weight:bold;letter-spacing:1px}
+.num{position:absolute;right:96px;bottom:22px;font-family:Anton;font-size:28px}
+</style></head><body><div class="slide">
+
+<div class="kicker">02 BACKPROPAGATION</div>
+<h1>BACKPROPAGATION EN <span>UN GRAFO DE CÓMPUTO</span></h1>
+<div class="prog" id="prog"></div>
+
+<div class="big" id="big" data-tex="L = f\cdot\ln(a\cdot b + c)"></div>
+<div class="fn" id="fnrow"><div class="lbl">LA FUNCIÓN</div><div class="eq" data-tex="L = f\cdot\ln(a\cdot b + c)"></div><div class="vals" data-tex="a=2,\;\; b=-3,\;\; c=10,\;\; f=-2"></div></div>
+
+<svg class="dg" id="dg" width="1408" height="320" style="overflow:visible"></svg>
+
+<div class="steps"><div class="lbl" id="stitle"></div><div class="row" id="srow"></div></div>
+
+<div class="num">17</div>
+</div>
+<script>
+const GST=2;const FS=(GST>=2&&GST<=5)?GST-1:(GST>5?4:0);const STAGE=GST>=6?GST-5:0;const FWD=GST>=2&&GST<=5;
+const STAGES=[
+ {t:"FORWARD",f:["e = a\\cdot b = -6","d = e + c = 4","g = \\ln d = 1.39","L = f\\cdot g = -2.77"],nodes:[],links:[]},
+ {t:"BACKWARD, PASO 1, EMPIEZA EN LA SALIDA",f:["\\dfrac{\\partial L}{\\partial L} = 1","\\dfrac{\\partial L}{\\partial f} = g = 1.39","\\dfrac{\\partial L}{\\partial g} = f = -2"],nodes:["L","f","g"],links:["gm2","fm2","m2L"]},
+ {t:"BACKWARD, PASO 2, DERIVADA DEL LOGARITMO",f:["\\dfrac{\\partial L}{\\partial d} = \\dfrac{\\partial L}{\\partial g}\\cdot\\dfrac{1}{d} = -2\\cdot\\dfrac{1}{4} = -0.5"],nodes:["d"],links:["dln","lng"]},
+ {t:"BACKWARD, PASO 3, LA SUMA PASA EL GRADIENTE IGUAL",f:["\\dfrac{\\partial L}{\\partial e} = \\dfrac{\\partial L}{\\partial d} = -0.5","\\dfrac{\\partial L}{\\partial c} = \\dfrac{\\partial L}{\\partial d} = -0.5"],nodes:["e","c"],links:["ep1","cp1","p1d"]},
+ {t:"BACKWARD, PASO 4, LA MULTIPLICACIÓN USA EL OTRO VALOR",f:["\\dfrac{\\partial L}{\\partial a} = \\dfrac{\\partial L}{\\partial e}\\cdot b = 1.5","\\dfrac{\\partial L}{\\partial b} = \\dfrac{\\partial L}{\\partial e}\\cdot a = -1"],nodes:["a","b"],links:["am1","bm1","m1e"]}];
+const FSTEPS=[null,
+ {t:"FORWARD, PASO 1",f:["e = a\\cdot b = 2\\cdot(-3) = -6"],nodes:["e"],links:["am1","bm1","m1e"]},
+ {t:"FORWARD, PASO 2",f:["d = e + c = -6 + 10 = 4"],nodes:["d"],links:["ep1","cp1","p1d"]},
+ {t:"FORWARD, PASO 3",f:["g = \\ln d = \\ln 4 = 1.39"],nodes:["g"],links:["dln","lng"]},
+ {t:"FORWARD, PASO 4",f:["L = f\\cdot g = -2\\cdot 1.39 = -2.77"],nodes:["L"],links:["gm2","fm2","m2L"]}];
+const cur=FWD?FSTEPS[FS]:STAGES[STAGE];
+document.getElementById("stitle").textContent=cur.t;
+document.getElementById("srow").innerHTML=cur.f.map(x=>`<span data-tex="${x.replace(/"/g,'&quot;')}"></span>`).join("");
+document.querySelectorAll('[data-tex]').forEach(e=>katex.render(e.dataset.tex,e,{throwOnError:false}));
+document.getElementById("prog").innerHTML=[0,1,2,3,4,5,6,7,8,9].map(i=>`<i class="${i==GST?'on':(i<GST?'done':'')}"></i>`).join("");
+if(GST==0){["fnrow","dg"].forEach(id=>document.getElementById(id).style.display="none");document.querySelector(".steps").style.display="none"}else{document.getElementById("big").style.display="none"}
+if(GST==1){document.getElementById("dg").style.top="400px";document.querySelector(".steps").style.display="none";document.getElementById("fnrow").querySelector(".vals").style.display="none"}
+const V={a:2,b:-3,c:10,f:-2};V.e=V.a*V.b;V.d=V.e+V.c;V.g=Math.log(V.d);V.L=V.f*V.g;
+const G={L:1};G.g=G.L*V.f;G.f=G.L*V.g;G.d=G.g/V.d;G.e=G.d;G.c=G.d;G.a=G.e*V.b;G.b=G.e*V.a;
+const when={L:1,f:1,g:1,d:2,e:3,c:3,a:4,b:4};const fwhen={a:0,b:0,c:0,f:0,e:1,d:2,g:3,L:4};
+const fmt=v=>{const r=Math.round(v*100)/100;return (r<0?"−":"")+Math.abs(r).toString()};
+const BW=176,BH=58;
+const N={a:[95,30],b:[95,130],c:[95,240],e:[410,80],d:[700,170],g:[990,170],f:[990,280],L:[1310,225]};
+const OP={m1:[255,80,"×"],p1:[555,170,"+"],ln:[845,170,"ln"],m2:[1150,225,"×"]};
+let s=`<defs><marker id="mk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="${INK}"/></marker><marker id="mr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="${RED}"/></marker></defs>`;
+const node=k=>{const [x,y]=N[k],L=k=="L",x0=x-BW/2,c1=x0+44,c2=x0+44+(BW-44)/2;
+ if(GST==1){s+=`<rect x="${x0}" y="${y-BH/2}" width="${BW}" height="${BH}" rx="10" fill="${L?INK:PAPER}" stroke="${INK}" stroke-width="3"/><text x="${x}" y="${y+10}" text-anchor="middle" font-family="DejaVu Serif" font-style="italic" font-size="30" fill="${L?PAPER:INK}">${k}</text>`;return}
+ const now=cur.nodes.includes(k),shown=when[k]<=STAGE;
+ s+=`<rect x="${x0}" y="${y-BH/2}" width="${BW}" height="${BH}" rx="10" fill="${L?INK:PAPER}" stroke="${now?RED:INK}" stroke-width="${now?5:3}"/>`;
+ s+=`<line x1="${c1}" y1="${y-BH/2}" x2="${c1}" y2="${y+BH/2}" stroke="${L?PAPER:INK}" stroke-opacity=".35" stroke-width="2"/><line x1="${c2}" y1="${y-BH/2}" x2="${c2}" y2="${y+BH/2}" stroke="${L?PAPER:INK}" stroke-opacity=".35" stroke-width="2"/>`;
+ if(shown&&!L&&!now){}
+ if(now&&!FWD)s+=`<rect x="${c2}" y="${y-BH/2}" width="${x0+BW-c2}" height="${BH}" fill="${RED}" fill-opacity=".12"/>`;
+ if(now&&FWD)s+=`<rect x="${c1}" y="${y-BH/2}" width="${c2-c1}" height="${BH}" fill="${RED}" fill-opacity=".14"/>`;
+ s+=`<text x="${x0+22}" y="${y+9}" text-anchor="middle" font-family="DejaVu Serif" font-style="italic" font-size="26" fill="${L?PAPER:INK}">${k}</text>`;
+ const dshown=fwhen[k]<=FS;s+=`<text x="${(c1+c2)/2}" y="${y+8}" text-anchor="middle" font-family="DejaVu Sans" font-weight="${FWD&&now?"bold":"normal"}" font-size="20" fill="${L?PAPER:INK}" fill-opacity="${dshown?1:.25}">${dshown?fmt(V[k]):"?"}</text>`;
+ s+=`<text x="${(c2+x0+BW)/2}" y="${y+8}" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="20" fill="${shown?RED:(L?PAPER:INK)}" fill-opacity="${shown?1:.25}">${FWD?"":(shown?fmt(G[k]):"?")}</text>`};
+const op=([x,y,t])=>s+=`<circle cx="${x}" cy="${y}" r="30" fill="${PAPER}" stroke="${INK}" stroke-width="3"/><text x="${x}" y="${y+(t=="ln"?9:10)}" text-anchor="middle" font-family="${t=="ln"?"DejaVu Serif":"DejaVu Sans"}" font-style="${t=="ln"?"italic":"normal"}" font-size="${t=="ln"?24:30}" fill="${INK}">${t}</text>`;
+const link=(id,p,q,c)=>{const on=cur.links.includes(id);let d;
+ if(c){ // entrada a un operador: termina en el borde del círculo, con ángulo según la altura de la fuente
+  const dy=p[1]-c[1],th=Math.abs(dy)<4?0:Math.sign(dy)*0.62,ux=-Math.cos(th),uy=Math.sin(th),r=31;
+  const ex=c[0]+ux*(r+3),ey=c[1]+uy*(r+3),k=Math.max(30,(ex-p[0])*0.45);
+  d=`M${p[0]} ${p[1]} C ${p[0]+k} ${p[1]}, ${ex+ux*k} ${ey+uy*k}, ${ex} ${ey}`;
+ }else d=`M${p[0]} ${p[1]} C ${(p[0]+q[0])/2} ${p[1]}, ${(p[0]+q[0])/2} ${q[1]}, ${q[0]} ${q[1]}`;
+ s+=`<path d="${d}" fill="none" stroke="${on?RED:INK}" stroke-width="${on?4.5:2.6}" marker-end="url(#${on?'mr':'mk'})"/>`};
+const R=k=>[N[k][0]+BW/2,N[k][1]],Lf=k=>[N[k][0]-BW/2-4,N[k][1]],OL=o=>[OP[o][0]-32,OP[o][1]],OR=o=>[OP[o][0]+30,OP[o][1]];
+link("am1",R("a"),null,OP.m1);link("bm1",R("b"),null,OP.m1);link("m1e",OR("m1"),Lf("e"));
+link("ep1",R("e"),null,OP.p1);link("cp1",R("c"),null,OP.p1);link("p1d",OR("p1"),Lf("d"));
+link("dln",R("d"),null,OP.ln);link("lng",OR("ln"),Lf("g"));
+link("gm2",R("g"),null,OP.m2);link("fm2",R("f"),null,OP.m2);link("m2L",OR("m2"),Lf("L"));
+Object.values(OP).forEach(op);Object.keys(N).forEach(node);
+document.getElementById("dg").innerHTML=s;
+</script>
+</body></html>

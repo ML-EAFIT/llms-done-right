@@ -1,12 +1,4 @@
 /// <reference types="vitest/config" />
-import { fileURLToPath } from 'node:url';
 import { getViteConfig } from 'astro/config';
 
-export default getViteConfig({
-	resolve: {
-		alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
-	},
-	test: {
-		include: ['tests/**/*.test.ts'],
-	},
-});
+export default getViteConfig({ test: { include: ['tests/**/*.test.ts'] } });

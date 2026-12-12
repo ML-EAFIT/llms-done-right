@@ -1,0 +1,52 @@
+---
+import TopBar from '@/components/TopBar.astro';
+import { url } from '@/lib/url';
+import '@/styles/topbar.css';
+
+const { title, description, section } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const FONTS =
+	'https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600&family=Share+Tech+Mono&family=DM+Serif+Display:ital@0;1&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap';
+---
+
+<!doctype html>
+<html lang="es">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>{title}</title>
+		<meta name="description" content={description} />
+		<meta name="theme-color" content="#050506" />
+		<link rel="canonical" href={canonical} />
+		<meta property="og:title" content={title} />
+		<meta property="og:description" content={description} />
+		<meta property="og:type" content="website" />
+		<meta property="og:url" content={canonical} />
+		<meta property="og:locale" content="es_CO" />
+		<link rel="icon" type="image/svg+xml" href={url('favicon.svg')} />
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link rel="stylesheet" href={FONTS} />
+	</head>
+	<body>
+		<TopBar current={section} />
+		{section === 'city' ? <slot /> : <div class="page"><slot /></div>}
+		<script>
+			import '@/scripts/canvas.js';
+
+			const io = new IntersectionObserver(
+				(entries) =>
+					entries.forEach((e) => {
+						if (!e.isIntersecting) return;
+						e.target.classList.add('on');
+						io.unobserve(e.target);
+					}),
+				{ rootMargin: '0px 0px -8% 0px' },
+			);
+			document.querySelectorAll('.post, .lesson').forEach((e) => {
+				e.classList.add('rv');
+				io.observe(e);
+			});
+		</script>
+	</body>
+</html>

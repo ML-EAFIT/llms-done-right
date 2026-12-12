@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../assets/katex/katex.min.css"><script src="../assets/katex/katex.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1600px;height:900px;overflow:hidden;font-family:'DejaVu Sans',sans-serif}
+.slide{position:relative;width:1600px;height:900px;overflow:hidden;background:#F3EDE2;color:#1A1A1A}
+.t{position:absolute;white-space:nowrap;color:#1A1A1A}
+.left{position:absolute;left:0;top:0;width:700px;height:900px;background:#E63027;overflow:hidden}
+.cajal{position:absolute;width:820px;left:-90px;top:560px;opacity:.75}
+.kicker{position:absolute;left:96px;top:96px;font-size:20px;letter-spacing:10px;font-weight:bold;color:#1A1A1A}
+h1{position:absolute;left:92px;top:160px;font-family:Anton;font-weight:400;font-size:88px;line-height:1;color:#fff}
+h1 span{color:#1A1A1A}
+.rule{position:absolute;left:96px;top:370px;width:90px;height:4px;background:#1A1A1A}
+.sub{position:absolute;left:96px;top:398px;width:520px;font-size:26px;line-height:1.45;color:#fff}
+.sub b{color:#1A1A1A}
+.right{position:absolute;left:800px;top:96px;width:704px}
+.blk{margin-bottom:44px}
+.h{font-family:Anton;font-size:30px;letter-spacing:2px;color:#E63027;margin-bottom:16px;display:flex;align-items:center;gap:16px}
+.h:after{content:"";flex:1;height:2px;background:#1A1A1A;opacity:.15}
+.row{display:flex;gap:20px;align-items:baseline;margin-bottom:12px;font-size:24px;line-height:1.4}
+.n{font-family:Anton;font-size:34px;color:#1A1A1A;min-width:44px}
+.aud{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.aud div{border-top:4px solid #E63027;padding-top:12px}.aud b{display:block;font-family:Anton;font-weight:400;font-size:28px;letter-spacing:1px;line-height:1.05}.aud span{display:block;font-size:18px;line-height:1.35;margin-top:6px}
+.chip{border:2px solid #1A1A1A;padding:8px 18px;font-size:19px;border-radius:999px}
+.chip.red{background:#E63027;border-color:#E63027;color:#fff}
+.req{display:flex;gap:14px}
+.req div{flex:1;background:#1A1A1A;color:#F3EDE2;padding:20px 22px;font-size:22px;line-height:1.3}
+.req div small{display:block;font-family:Anton;font-size:15px;letter-spacing:3px;color:#E63027;margin-bottom:6px}
+.num{position:absolute;right:96px;bottom:48px;font-family:Anton;font-size:28px}
+</style></head><body><div class="slide">
+
+<div class="t" style="left:1330px;top:560px;font-size:260px;opacity:.05" data-tex="\Sigma"></div>
+<div class="t" style="left:800px;top:820px;font-size:16px;opacity:.2" data-tex="\mathrm{softmax}\!\left(\frac{QK^{\top}}{\sqrt{d_k}}\right)V"></div>
+
+<div class="left">
+ <img class="cajal" src="../assets/img/cajal_ink.png">
+ <div class="t" style="left:96px;top:40px;font-size:18px;opacity:.28" data-tex="y = \sigma\!\left(\sum_i w_i x_i + b\right)"></div>
+ <div class="t" style="left:420px;top:40px;font-size:18px;opacity:.24" data-tex="\theta \leftarrow \theta - \eta\,\nabla_{\theta}\mathcal{L}"></div>
+ <div class="t" style="left:380px;top:560px;font-size:18px;opacity:.26;transform:rotate(-3deg)" data-tex="h_t = \tanh\!\left(W_h h_{t-1} + W_x x_t\right)"></div>
+ <div class="t" style="left:96px;top:540px;font-size:17px;opacity:.24" data-tex="p(x_t \mid x_{&lt;t})"></div>
+ <div class="kicker">SEMINARIO</div>
+ <h1>BIENVENIDO A<br><span>LLMS DONE RIGHT</span></h1>
+ <div class="rule"></div>
+ <div class="sub">Un seminario para aprender de forma <b>pragmática</b> sobre la revolución de los <b>modelos de lenguaje</b>.</div>
+</div>
+
+<div class="right">
+ <div class="blk">
+  <div class="h">OBJETIVOS</div>
+  <div class="row"><span class="n">01</span><span>Entender cómo funcionan los <b>Transformers</b> y cómo se relacionan con los <b>LLMs</b>.</span></div>
+  <div class="row"><span class="n">02</span><span>Aprender cómo se <b>entrenan</b> los LLMs y cómo se <b>usan</b> en distintas aplicaciones.</span></div>
+ </div>
+ <div class="blk">
+  <div class="h">PARA QUIÉN ES</div>
+  <div class="aud">
+   <div><b>CARRERA</b><span>Quiere trabajar con LLMs</span></div>
+   <div><b>PROYECTO</b><span>Construye algo propio</span></div>
+   <div><b>CURIOSIDAD</b><span>Quiere entender la IA</span></div>
+  </div>
+ </div>
+ <div class="blk">
+  <div class="h">REQUISITOS</div>
+  <div class="req"><div><small>BASES DE</small>Machine learning</div></div>
+ </div>
+</div>
+<div class="num">02</div>
+</div>
+<script>document.querySelectorAll('[data-tex]').forEach(e=>katex.render(e.dataset.tex,e,{throwOnError:false}))</script>
+</body></html>

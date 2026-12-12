@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../assets/katex/katex.min.css"><script src="../assets/katex/katex.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1600px;height:900px;overflow:hidden;font-family:'DejaVu Sans',sans-serif}
+.slide{position:relative;width:1600px;height:900px;overflow:hidden;background:#F3EDE2;color:#1A1A1A}
+.t{position:absolute;white-space:nowrap;color:#1A1A1A}
+.kicker{position:absolute;left:96px;top:70px;font-size:17px;letter-spacing:8px;font-weight:bold;color:#E63027}
+h1{position:absolute;left:92px;top:100px;font-family:Anton;font-weight:400;font-size:66px;line-height:1.05}
+h1 span{color:#E63027}
+.ph{position:absolute;left:1164px;top:232px;width:340px;height:442px;border:3px solid #1A1A1A;padding:8px;background:#F3EDE2}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.cap{position:absolute;left:1164px;top:692px;width:340px}
+.cap span{font-size:16px;letter-spacing:3px;font-weight:bold;color:#E63027}
+.cap b{display:block;font-family:Anton;font-weight:400;font-size:32px;line-height:1.05;margin-top:2px}
+.cap i{display:block;font-style:normal;font-size:16px;margin-top:6px;opacity:.8}
+.pn{position:absolute;left:96px;width:1000px;border-top:6px solid #1A1A1A;padding-top:16px}
+.pn.red{border-top-color:#E63027}
+.pn .hd{display:flex;justify-content:space-between;align-items:baseline}
+.pn .hd b{font-family:Anton;font-weight:400;font-size:26px;letter-spacing:.5px}
+.pn.red .hd b{color:#E63027}
+.pn .hd span{font-size:16px;opacity:.75}
+.ref{position:absolute;left:96px;bottom:24px;font-size:13px;color:#1A1A1A;opacity:.6}.ref b{font-weight:bold;letter-spacing:1px}
+.num{position:absolute;right:96px;bottom:22px;font-family:Anton;font-size:28px}
+</style></head><body><div class="slide">
+
+<div class="kicker">01 LA NEURONA ARTIFICIAL</div>
+<h1>SIN MECANISMO <span>DE APRENDIZAJE</span></h1>
+
+<div class="pn" style="top:232px">
+ <div class="hd"><b>McCULLOCH Y PITTS, 1943</b></div>
+ <svg id="a" width="1000" height="170" style="display:block;margin-top:10px;overflow:visible"></svg>
+</div>
+<div class="pn red" style="top:476px">
+ <div class="hd"><b>PERCEPTRÓN DE ROSENBLATT, 1958</b></div>
+ <svg id="b" width="1000" height="230" style="display:block;margin-top:10px;overflow:visible"></svg>
+</div>
+
+<div class="ph"><img src="../assets/img/foto_rosenblatt.png"></div>
+<div class="cap"><span>1958</span><b>FRANK ROSENBLATT</b><i>Psicólogo, Cornell Aeronautical Laboratory</i></div>
+
+<div class="num">08</div>
+</div>
+<script>
+const K="#1A1A1A",R="#E63027",P="#F3EDE2";
+const box=(x,y,w,h,t,o={})=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${o.fill||P}" stroke="${o.st||K}" stroke-width="3"/><text x="${x+w/2}" y="${y+h/2+7}" text-anchor="middle" font-family="${o.font||'DejaVu Sans'}" font-style="${o.it?'italic':'normal'}" font-size="${o.fs||19}" fill="${o.tc||K}">${t}</text>`;
+const arr=(x1,y1,x2,y2,c)=>{const a=Math.atan2(y2-y1,x2-x1),h=12;return `<line x1="${x1}" y1="${y1}" x2="${x2-Math.cos(a)*h}" y2="${y2-Math.sin(a)*h}" stroke="${c||K}" stroke-width="3"/><path d="M${x2} ${y2}L${x2-h*Math.cos(a-.45)} ${y2-h*Math.sin(a-.45)}L${x2-h*Math.cos(a+.45)} ${y2-h*Math.sin(a+.45)}Z" fill="${c||K}"/>`};
+const lab=(x,y,t,c,fs,anch)=>`<text x="${x}" y="${y}" text-anchor="${anch||'middle'}" font-family="DejaVu Sans" font-size="${fs||15}" fill="${c||K}">${t}</text>`;
+const yv=(x,y,t)=>`<text x="${x}" y="${y+9}" font-family="DejaVu Serif" font-style="italic" font-size="28" fill="${K}">${t}</text>`;
+// Panel A
+let a="";const yA=75;
+a+=box(0,yA-36,180,72,"Diseñador");
+a+=arr(180,yA,300,yA);a+=lab(240,yA-14,"define");
+a+=box(300,yA-36,170,72,"Pesos y umbral",{fs:18,fill:K,tc:P});
+a+=lab(385,yA+62,"fijos para siempre",K,15);
+a+=arr(470,yA,590,yA);
+a+=box(590,yA-36,190,72,"Neurona");
+a+=arr(780,yA,900,yA);
+a+=lab(905,yA+6,"Salida",K,19,"start");
+document.getElementById("a").innerHTML=a;
+// Panel B
+let b="";const yB=60,yC=175;
+b+=lab(0,yB+6,"Entrada",K,19,"start");
+b+=arr(90,yB,300,yB);
+b+=box(300,yB-36,170,72,"Pesos",{fs:19,fill:R,st:R,tc:"#fff"});
+b+=arr(470,yB,590,yB);
+b+=box(590,yB-36,190,72,"Neurona",{st:R});
+b+=arr(780,yB,900,yB);
+b+=lab(905,yB+6,"Salida",K,19,"start");
+b+=arr(938,yB+20,938,yC-36);
+b+=box(780,yC-36,220,72,"",{fs:17})+lab(890,yC-4,"Comparar con la",K,17)+lab(890,yC+18,"respuesta correcta",K,17);
+b+=`<line x1="780" y1="${yC}" x2="385" y2="${yC}" stroke="${R}" stroke-width="3"/>`;
+b+=arr(385,yC,385,yB+38,R);
+b+=lab(600,yC-14,"error",R,17);
+b+=`<text x="372" y="${(yB+38+yC)/2+6}" text-anchor="end" font-family="DejaVu Sans" font-size="17" fill="${R}">ajusta pesos</text>`;
+b+=`<rect x="420" y="${yC+16}" width="360" height="0"/>`;
+document.getElementById("b").innerHTML=b;
+</script>
+</body></html>

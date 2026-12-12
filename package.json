@@ -3,7 +3,7 @@
   "type": "module",
   "version": "1.0.0",
   "private": true,
-  "description": "Seminario LLMs Done Right. Web en Astro con las clases en PDF, una ciudad 3D de 138 arquitecturas y las referencias.",
+  "description": "LLMs Done Right seminar. Astro site with the lessons as PDF, a 3D city of 138 architectures and the references.",
   "engines": {
     "node": ">=22.12.0"
   },
@@ -18,8 +18,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
-    "redaccion": "node tools/check-redaccion.mjs",
-    "data": "node tools/build-data.mjs"
+    "prose": "node tools/check-prose.mjs"
   },
   "dependencies": {
     "astro": "^7.4.14"

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../assets/katex/katex.min.css"><script src="../assets/katex/katex.min.js"></script><script src="../assets/neuron.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1600px;height:900px;overflow:hidden;font-family:'DejaVu Sans',sans-serif}
+.slide{position:relative;width:1600px;height:900px;overflow:hidden;background:#F3EDE2;color:#1A1A1A}
+.t{position:absolute;white-space:nowrap;color:#1A1A1A}
+.kicker{position:absolute;left:96px;top:70px;font-size:17px;letter-spacing:8px;font-weight:bold;color:#E63027}
+h1{position:absolute;left:92px;top:100px;font-family:Anton;font-weight:400;font-size:66px;line-height:1.05}
+h1 span{color:#E63027}
+.plot{position:absolute;top:250px;width:440px;border-top:6px solid #1A1A1A;padding-top:16px}
+.plot .g{display:flex;align-items:baseline;justify-content:space-between}
+.plot .g b{font-family:Anton;font-weight:400;font-size:44px;line-height:1}
+.plot .g .f{font-size:17px;font-weight:bold;letter-spacing:1px}
+.ok{color:#1A1A1A}.bad{color:#E63027}
+.plot svg{display:block;margin-top:10px}
+.cap{font-size:17px;line-height:1.4;margin-top:4px}
+.leg{position:absolute;left:580px;width:440px;top:752px;display:flex;justify-content:center;gap:32px;font-size:18px;align-items:center}
+.leg i{display:inline-block;width:18px;height:18px;border-radius:50%;margin-right:8px;vertical-align:-3px}
+.box{position:absolute;left:580px;top:782px;width:924px;font-size:17px;line-height:1.4}
+.ref{position:absolute;left:96px;bottom:24px;font-size:13px;color:#1A1A1A;opacity:.6}.ref b{font-weight:bold;letter-spacing:1px}
+.num{position:absolute;right:96px;bottom:22px;font-family:Anton;font-size:28px}
+</style></head><body><div class="slide">
+
+
+<div class="kicker">01 LA NEURONA ARTIFICIAL</div>
+<h1>SEPARABILIDAD <span>LINEAL</span></h1>
+
+<div class="plot" style="left:96px"><div class="g"><b>AND</b><span class="f ok">SEPARABLE</span></div><svg id="pAND" width="440" height="400"></svg></div>
+<div class="plot" style="left:580px"><div class="g"><b>OR</b><span class="f ok">SEPARABLE</span></div><svg id="pOR" width="440" height="400"></svg></div>
+<div class="plot" style="left:1064px"><div class="g"><b>XOR</b><span class="f bad">NO SEPARABLE</span></div><svg id="pXOR" width="440" height="400"></svg><div style="margin:18px auto 0;width:fit-content;border:2px solid #E63027;color:#E63027;font-size:15px;font-weight:bold;letter-spacing:1px;padding:6px 14px">MINSKY Y PAPERT, 1969</div></div>
+
+<div class="leg"><span><i style="background:#E63027"></i>Salida 1</span><span><i style="border:3px solid #1A1A1A;background:#F3EDE2"></i>Salida 0</span></div>
+
+<div class="num">06</div>
+</div>
+<script>
+document.querySelectorAll('[data-tex]').forEach(e=>katex.render(e.dataset.tex,e,{throwOnError:false}));
+function plane(id,pts,line){
+ const ox=120,oy=300,u=200;let s="";
+ const X=v=>ox+v*u,Y=v=>oy-v*u;
+ s+=`<defs><clipPath id="c${id}"><rect x="${X(-.3)}" y="${Y(1.3)}" width="${1.6*u}" height="${1.6*u}"/></clipPath></defs>`;
+ if(line!=null){const c=line,P=[[-3,c+3],[c+3,-3],[4,-3],[4,4],[-3,4]];
+  s+=`<g clip-path="url(#c${id})"><path d="M${P.map(([a,b])=>X(a).toFixed(1)+" "+Y(b).toFixed(1)).join("L")}Z" fill="${RED}" fill-opacity=".13"/>`;
+  s+=`<line x1="${X(-3)}" y1="${Y(c+3)}" x2="${X(c+3)}" y2="${Y(-3)}" stroke="${INK}" stroke-width="3" stroke-dasharray="9 6"/></g>`}
+ for(let v of [0,1]){s+=`<line x1="${X(v)}" y1="${Y(-.3)}" x2="${X(v)}" y2="${Y(1.3)}" stroke="${INK}" stroke-opacity=".12"/><line x1="${X(-.3)}" y1="${Y(v)}" x2="${X(1.3)}" y2="${Y(v)}" stroke="${INK}" stroke-opacity=".12"/>`;
+  s+=`<text x="${X(v)}" y="${Y(-.3)+24}" text-anchor="middle" font-family="DejaVu Sans" font-size="16" fill="${INK}">${v}</text><text x="${X(-.3)-16}" y="${Y(v)+6}" text-anchor="middle" font-family="DejaVu Sans" font-size="16" fill="${INK}">${v}</text>`}
+ s+=`<rect x="${X(-.3)}" y="${Y(1.3)}" width="${1.6*u}" height="${1.6*u}" fill="none" stroke="${INK}" stroke-opacity=".35" stroke-width="1.5"/>`;
+ s+=`<text x="${X(1.3)+10}" y="${Y(-.3)+6}" font-family="DejaVu Serif" font-style="italic" font-size="19" fill="${INK}">x₁</text><text x="${X(-.3)-10}" y="${Y(1.3)-12}" font-family="DejaVu Serif" font-style="italic" font-size="19" fill="${INK}">x₂</text>`;
+ if(line==null)s+=`<text x="${X(.5)}" y="${Y(.5)+16}" text-anchor="middle" font-family="Anton" font-size="48" fill="${RED}" fill-opacity=".55">?</text>`;
+ pts.forEach(([a,b,v])=>s+=v?`<circle cx="${X(a)}" cy="${Y(b)}" r="16" fill="${RED}"/>`:`<circle cx="${X(a)}" cy="${Y(b)}" r="14" fill="${PAPER}" stroke="${INK}" stroke-width="4"/>`);
+ document.getElementById(id).innerHTML=s;
+}
+plane("pAND",[[0,0,0],[0,1,0],[1,0,0],[1,1,1]],1.5);
+plane("pOR",[[0,0,0],[0,1,1],[1,0,1],[1,1,1]],0.5);
+plane("pXOR",[[0,0,0],[0,1,1],[1,0,1],[1,1,0]],null);
+</script>
+</body></html>

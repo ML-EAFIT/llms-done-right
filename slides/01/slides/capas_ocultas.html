@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<script src="../assets/neuron.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1600px;height:900px;overflow:hidden;font-family:'DejaVu Sans',sans-serif}
+.slide{position:relative;width:1600px;height:900px;overflow:hidden;background:#F3EDE2;color:#1A1A1A}
+.kicker{position:absolute;left:96px;top:70px;font-size:17px;letter-spacing:8px;font-weight:bold;color:#E63027}
+h1{position:absolute;left:92px;top:100px;font-family:Anton;font-weight:400;font-size:66px;line-height:1.05}
+h1 span{color:#E63027}
+.dg{position:absolute;left:96px;top:240px}
+.right{position:absolute;left:1124px;top:250px;width:380px}
+.blk{border-top:6px solid #1A1A1A;padding-top:16px;margin-bottom:40px}
+.blk.red{border-top-color:#E63027}
+.blk .t{display:flex;align-items:center;gap:14px;font-family:Anton;font-size:30px;line-height:1.05}
+.blk .t i{font-style:normal;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'DejaVu Sans';font-weight:bold;font-size:22px;flex:none}
+.blk .ok{background:#1A1A1A;color:#F3EDE2}
+.blk .no{background:#E63027;color:#fff}
+.blk.red .t{color:#E63027}
+.blk p{font-size:19px;line-height:1.4;margin-top:12px}
+.ref{position:absolute;left:96px;bottom:24px;font-size:13px;color:#1A1A1A;opacity:.6}.ref b{font-weight:bold;letter-spacing:1px}
+.num{position:absolute;right:96px;bottom:22px;font-family:Anton;font-size:28px}
+</style></head><body><div class="slide">
+
+<div class="kicker">01 LA NEURONA ARTIFICIAL</div>
+<h1>ASIGNACIÓN DE CRÉDITO <span>EN CAPAS OCULTAS</span></h1>
+
+<svg class="dg" id="dg" width="990" height="570"></svg>
+
+<div class="right">
+ <div class="blk"><div class="t"><i class="ok">✓</i>CAPA DE SALIDA</div><p>Su error se mide directo contra la respuesta correcta.</p></div>
+ <div class="blk red"><div class="t"><i class="no">?</i>CAPA OCULTA</div><p>No tiene respuesta correcta propia. No se sabe cuánta culpa tiene cada peso.</p></div>
+</div>
+
+<div class="num">13</div>
+</div>
+<script>
+const LX=[100,370,640],R0=36;
+let s=`<defs><marker id="mk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="${INK}"/></marker><marker id="mr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="${RED}"/></marker></defs>`;
+// bandas
+[["ENTRADA",LX[0],0],["CAPA OCULTA",LX[1],1],["SALIDA",LX[2],0]].forEach(([t,x,r])=>{
+ s+=`<rect x="${x-80}" y="20" width="160" height="470" rx="18" fill="${r?RED:INK}" fill-opacity="${r?.07:.04}"/>`;
+ s+=`<text x="${x}" y="525" text-anchor="middle" font-family="Anton" font-size="19" letter-spacing="2" fill="${r?RED:INK}">${t}</text>`});
+const I=[[LX[0],170],[LX[0],340]],H=[[LX[1],110],[LX[1],255],[LX[1],400]],O=[LX[2],255];
+const seg=(a,b,c,dash,mk)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L;
+ return `<line x1="${a[0]+ux*R0}" y1="${a[1]+uy*R0}" x2="${b[0]-ux*(R0+2)}" y2="${b[1]-uy*(R0+2)}" stroke="${c}" stroke-width="2.8" ${dash?'stroke-dasharray="7 6"':''} ${mk?`marker-end="url(#${mk})"`:''}/>`};
+// pesos ocultos (desconocidos)
+I.forEach(a=>H.forEach(h=>s+=seg(a,h,RED,true,"mr")));
+// pesos de salida (corregibles)
+H.forEach(h=>s+=seg(h,O,INK,false,"mk"));
+// etiquetas ? sobre pesos ocultos
+[[235,140],[235,255],[235,370]].forEach(([x,y])=>s+=`<circle cx="${x}" cy="${y}" r="17" fill="${RED}"/><text x="${x}" y="${y+7}" text-anchor="middle" font-family="Anton" font-size="20" fill="#fff">?</text>`);
+// ✓ sobre pesos de salida
+[[505,182],[505,255],[505,328]].forEach(([x,y])=>s+=`<circle cx="${x}" cy="${y}" r="15" fill="${INK}"/><text x="${x}" y="${y+6}" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="16" fill="${PAPER}">✓</text>`);
+// nodos
+I.forEach((p,i)=>s+=`<circle cx="${p[0]}" cy="${p[1]}" r="${R0}" fill="${PAPER}" stroke="${INK}" stroke-width="3.5"/><text x="${p[0]}" y="${p[1]+8}" text-anchor="middle" font-family="DejaVu Serif" font-style="italic" font-size="24" fill="${INK}">x${['₁','₂'][i]}</text>`);
+H.forEach((p,i)=>s+=`<circle cx="${p[0]}" cy="${p[1]}" r="${R0}" fill="${RED}"/><text x="${p[0]}" y="${p[1]+8}" text-anchor="middle" font-family="DejaVu Serif" font-style="italic" font-size="24" fill="#fff">h${['₁','₂','₃'][i]}</text>`);
+s+=`<circle cx="${O[0]}" cy="${O[1]}" r="${R0}" fill="${PAPER}" stroke="${INK}" stroke-width="4"/><text x="${O[0]}" y="${O[1]+8}" text-anchor="middle" font-family="DejaVu Serif" font-style="italic" font-size="24" fill="${INK}">ŷ</text>`;
+// comparación con y
+s+=`<line x1="${O[0]+R0}" y1="${O[1]}" x2="772" y2="${O[1]}" stroke="${INK}" stroke-width="3" marker-end="url(#mk)"/>`;
+s+=`<rect x="776" y="${O[1]-48}" width="190" height="96" fill="${INK}"/><text x="871" y="${O[1]-10}" text-anchor="middle" font-family="Anton" font-size="18" letter-spacing="2" fill="${PAPER}">ERROR</text><text x="871" y="${O[1]+26}" text-anchor="middle" font-family="DejaVu Serif" font-style="italic" font-size="28" fill="${PAPER}">y − ŷ</text>`;
+// error vuelve: corrige la salida, se pierde en la oculta
+s+=`<path d="M871 ${O[1]+50} C 871 440, 620 450, 522 352" fill="none" stroke="${RED}" stroke-width="3" marker-end="url(#mr)"/>`;
+s+=`<path d="M490 370 C 470 410, 450 440, 405 440" fill="none" stroke="${RED}" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/>`;
+s+=`<circle cx="455" cy="470" r="18" fill="${RED}"/><text x="455" y="478" text-anchor="middle" font-family="Anton" font-size="22" fill="#fff">?</text>`;
+document.getElementById("dg").innerHTML=s;
+</script>
+</body></html>

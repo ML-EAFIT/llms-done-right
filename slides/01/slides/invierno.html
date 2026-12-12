@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1600px;height:900px;overflow:hidden;font-family:'DejaVu Sans',sans-serif}
+.slide{position:relative;width:1600px;height:900px;overflow:hidden;background:#141414;color:#F3EDE2}
+.cajal{position:absolute;width:1040px;left:640px;top:-170px;opacity:.13}
+.kicker{position:absolute;left:96px;top:70px;font-size:17px;letter-spacing:8px;font-weight:bold;color:#E63027}
+h1{position:absolute;left:92px;top:100px;font-family:Anton;font-weight:400;font-size:66px;line-height:1.05;color:#F3EDE2}
+h1 span{color:#E63027}
+.years{position:absolute;left:92px;top:250px;display:flex;align-items:center;gap:40px}
+.years b{font-family:Anton;font-weight:400;font-size:190px;line-height:1;color:#F3EDE2}
+.years .mid{display:flex;flex-direction:column;align-items:center;gap:10px}
+.years .mid i{display:block;width:260px;height:3px;background:#E63027}
+.years .mid span{font-family:Anton;font-size:30px;letter-spacing:4px;color:#E63027}
+.tl{position:absolute;left:96px;top:560px;width:1408px;display:grid;grid-template-columns:repeat(4,1fr);column-gap:36px}
+.tl .line{grid-column:1/5;height:2px;background:#F3EDE2;opacity:.35;margin-bottom:-11px}
+.ev i{display:block;width:20px;height:20px;border-radius:50%;border:3px solid #F3EDE2;background:#141414;margin-bottom:16px}
+.ev b{display:block;font-family:Anton;font-weight:400;font-size:26px;letter-spacing:.5px}
+.ev span{display:block;font-size:17px;line-height:1.4;margin-top:6px;opacity:.85}
+.ev.r i{background:#E63027;border-color:#E63027}
+.ev.r b{color:#E63027}
+.ref{position:absolute;left:96px;bottom:24px;font-size:13px;color:#F3EDE2;opacity:.5}.ref b{font-weight:bold;letter-spacing:1px}
+.num{position:absolute;right:96px;bottom:22px;font-family:Anton;font-size:28px;color:#F3EDE2}
+</style></head><body><div class="slide">
+<img class="cajal" src="../assets/img/cajal_cream.png">
+
+<div class="kicker">01 LA NEURONA ARTIFICIAL</div>
+<h1>EL INVIERNO <span>DE LAS REDES NEURONALES</span></h1>
+
+<div class="years"><b>1969</b><div class="mid"><i></i><span>17 AÑOS</span><i></i></div><b>1986</b></div>
+
+<div class="tl">
+ <div class="line"></div>
+ <div class="ev"><i></i><b>1969</b><span>Minsky y Papert publican <i style="display:inline;border:0;width:auto;height:auto;background:none;margin:0">Perceptrons</i></span></div>
+ <div class="ev"><i></i><b>AÑOS 70</b><span>Los fondos se van a la IA simbólica</span></div>
+ <div class="ev"><i></i><b>1971</b><span>Muere Frank Rosenblatt, a los 43 años</span></div>
+ <div class="ev r"><i></i><b>1986</b><span>Backpropagation despierta al campo</span></div>
+</div>
+
+<div class="num">14</div>
+</div>
+</body></html>

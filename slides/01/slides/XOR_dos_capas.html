@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../assets/katex/katex.min.css"><script src="../assets/katex/katex.min.js"></script><script src="../assets/neuron.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1600px;height:900px;overflow:hidden;font-family:'DejaVu Sans',sans-serif}
+.slide{position:relative;width:1600px;height:900px;overflow:hidden;background:#F3EDE2;color:#1A1A1A}
+.t{position:absolute;white-space:nowrap;color:#1A1A1A}
+.kicker{position:absolute;left:96px;top:70px;font-size:17px;letter-spacing:8px;font-weight:bold;color:#E63027}
+h1{position:absolute;left:92px;top:100px;font-family:Anton;font-weight:400;font-size:66px;line-height:1.05}
+h1 span{color:#E63027}
+.formula{position:absolute;left:96px;top:232px;font-size:25px;border-top:6px solid #1A1A1A;padding-top:22px;width:440px}
+.lbl{font-family:Anton;font-size:20px;letter-spacing:2px;color:#E63027}
+.note{position:absolute;left:96px;bottom:70px;font-size:22px}
+.note b{color:#E63027}
+.num{position:absolute;right:96px;bottom:22px;font-family:Anton;font-size:28px}
+.ref{position:absolute;left:96px;bottom:24px;font-size:13px;color:#1A1A1A;opacity:.6}.ref b{font-weight:bold;letter-spacing:1px}</style></head><body><div class="slide">
+
+
+<div class="kicker">01 LA NEURONA ARTIFICIAL</div>
+<h1>XOR CON UNA RED <span>DE DOS CAPAS</span></h1>
+
+<div class="formula"><div class="lbl" style="margin-bottom:12px">LA IDEA</div><div style="font-size:19px;line-height:1.45;margin-bottom:18px">Partir el XOR en piezas que una neurona sí puede calcular.</div><div data-tex="\mathrm{XOR} = (x_1 \wedge \neg x_2) \vee (\neg x_1 \wedge x_2)"></div></div>
+<svg id="tab" style="position:absolute;left:96px;top:470px" width="440" height="220"></svg>
+<svg id="net" style="position:absolute;left:600px;top:192px" width="910" height="560"></svg>
+
+<div class="num">07</div>
+</div>
+<script>
+document.querySelectorAll('[data-tex]').forEach(e=>katex.render(e.dataset.tex,e,{throwOnError:false}));
+document.getElementById("tab").innerHTML=truth(10,30,["x₁","x₂","h₁","h₂","y"],[[0,0,0,0,0],[0,1,0,1,1],[1,0,1,0,1],[1,1,0,0,0]],80,36,19);
+// red XOR
+const X=[70,70],XY=[130,390],H=[430,430],HY=[130,390],YX=790,YY=260,r=48;
+let s=`<rect x="0" y="40" width="910" height="6" fill="${INK}"/>`;
+function edge(x1,y1,x2,y2,w,t){const neg=w<0,mx=x1+(x2-x1)*t,my=y1+(y2-y1)*t;
+ s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${neg?RED:INK}" stroke-width="3.2" ${neg?'stroke-dasharray="8 6"':''}/>`;
+ return ()=>{s+=`<rect x="${mx-26}" y="${my-16}" width="52" height="32" fill="${neg?RED:INK}"/><text x="${mx}" y="${my+7}" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="18" fill="${PAPER}">${neg?'−1':'+1'}</text>`}}
+const labels=[];
+labels.push(edge(X[0]+24,XY[0],H[0]-r,HY[0],1,.5));
+labels.push(edge(X[1]+24,XY[1],H[1]-r,HY[1],1,.5));
+labels.push(edge(X[0]+24,XY[0],H[1]-r,HY[1],-1,.78));
+labels.push(edge(X[1]+24,XY[1],H[0]-r,HY[0],-1,.78));
+labels.push(edge(H[0]+r,HY[0],YX-r,YY,1,.5));
+labels.push(edge(H[1]+r,HY[1],YX-r,YY,1,.5));
+labels.forEach(f=>f());
+["x₁","x₂"].forEach((l,i)=>s+=`<circle cx="${X[i]}" cy="${XY[i]}" r="26" fill="${PAPER}" stroke="${INK}" stroke-width="3"/><text x="${X[i]}" y="${XY[i]+8}" text-anchor="middle" font-family="DejaVu Serif" font-style="italic" font-size="22" fill="${INK}">${l}</text>`);
+[[H[0],HY[0],"h₁ = x₁ ∧ ¬x₂"],[H[1],HY[1],"h₂ = ¬x₁ ∧ x₂"],[YX,YY,"OR"]].forEach(([x,y,t])=>{s+=`<circle cx="${x}" cy="${y}" r="${r}" fill="${PAPER}" stroke="${INK}" stroke-width="3.5"/><text x="${x}" y="${y+9}" text-anchor="middle" font-family="DejaVu Serif" font-size="24" fill="${INK}">≥ 1</text>`;
+ s+=`<text x="${x}" y="${y+r+30}" text-anchor="middle" font-family="DejaVu Serif" font-style="italic" font-size="20" fill="${RED}">${t}</text>`});
+s+=`<line x1="${YX+r}" y1="${YY}" x2="${YX+r+40}" y2="${YY}" stroke="${INK}" stroke-width="3.5"/><path d="M${YX+r+34} ${YY-9}L${YX+r+52} ${YY}L${YX+r+34} ${YY+9}" fill="${INK}"/><text x="${YX+r+58}" y="${YY+8}" font-family="DejaVu Serif" font-style="italic" font-size="24" fill="${INK}">y</text>`;
+[[X[0],"ENTRADAS"],[H[0],"CAPA 1"],[YX,"CAPA 2"]].forEach(([x,t])=>s+=`<text x="${x}" y="540" text-anchor="middle" font-family="Anton" font-size="20" letter-spacing="3" fill="${INK}">${t}</text>`);
+s+=`<line x1="0" y1="510" x2="910" y2="510" stroke="${INK}" stroke-opacity=".15" stroke-width="2"/>`;
+document.getElementById("net").innerHTML=s;
+</script>
+</body></html>

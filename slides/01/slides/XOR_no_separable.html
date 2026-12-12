@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<script src="../assets/neuron.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1600px;height:900px;overflow:hidden;font-family:'DejaVu Sans',sans-serif}
+.slide{position:relative;width:1600px;height:900px;overflow:hidden;background:#F3EDE2;color:#1A1A1A}
+.kicker{position:absolute;left:96px;top:70px;font-size:17px;letter-spacing:8px;font-weight:bold;color:#E63027}
+h1{position:absolute;left:92px;top:100px;font-family:Anton;font-weight:400;font-size:66px;line-height:1.05}
+h1 span{color:#E63027}
+.book{position:absolute;right:96px;top:122px;border:2px solid #1A1A1A;padding:8px 16px;font-size:17px}
+.pn{position:absolute;top:250px;width:440px;border-top:6px solid #1A1A1A;padding-top:14px}
+.pn .hd{display:flex;justify-content:space-between;align-items:baseline}
+.pn .hd b{font-family:Anton;font-weight:400;font-size:34px;line-height:1}
+.pn .hd span{font-size:16px;font-weight:bold;letter-spacing:2px;color:#E63027}
+.pn svg{display:block;margin:10px auto 0}
+.lg{position:absolute;left:0;right:0;top:770px;display:flex;justify-content:center;gap:36px;font-size:17px}
+.lg span{display:flex;align-items:center;gap:8px}
+.ref{position:absolute;left:96px;bottom:24px;font-size:13px;color:#1A1A1A;opacity:.6}.ref b{font-weight:bold;letter-spacing:1px}
+.num{position:absolute;right:96px;bottom:22px;font-family:Anton;font-size:28px}
+</style></head><body><div class="slide">
+
+<div class="kicker">01 LA NEURONA ARTIFICIAL</div>
+<h1><span>1969.</span> EL XOR NO ES LINEALMENTE SEPARABLE</h1>
+<div class="book">Minsky y Papert, <i>Perceptrons</i></div>
+
+<div class="pn" style="left:96px"><div class="hd"><b>INTENTO 1</b></div><svg id="p1" width="400" height="400"></svg></div>
+<div class="pn" style="left:580px"><div class="hd"><b>INTENTO 2</b></div><svg id="p2" width="400" height="400"></svg></div>
+<div class="pn" style="left:1064px"><div class="hd"><b>INTENTO 3</b></div><svg id="p3" width="400" height="400"></svg></div>
+
+<div class="lg">
+ <span><svg width="20" height="20"><circle cx="10" cy="10" r="9" fill="#E63027"/></svg>Salida 1</span>
+ <span><svg width="20" height="20"><circle cx="10" cy="10" r="7" fill="#F3EDE2" stroke="#1A1A1A" stroke-width="3"/></svg>Salida 0</span>
+ <span><svg width="30" height="20"><rect x="1" y="3" width="28" height="14" fill="#E63027" fill-opacity=".14"/></svg>Zona que la línea marca como 1</span>
+ 
+</div>
+
+<div class="ref"><b style="margin-right:10px">Lectura</b>Minsky, M. y Papert, S. (1969). <i>Perceptrons. An introduction to computational geometry</i>. MIT Press.</div>
+<div class="num">10</div>
+</div>
+<script>
+const S=260,X0=70,Y0=330,X=v=>X0+v*S,Y=v=>Y0-v*S;
+const pts=[[0,0,0],[1,1,0],[0,1,1],[1,0,1]];
+function plot(id,w1,w2,b){ // predice 1 si w1 x1 + w2 x2 + b >= 0
+ let s=`<defs><clipPath id="c${id}"><rect x="${X(-.2)}" y="${Y(1.2)}" width="${1.4*S}" height="${1.4*S}"/></clipPath></defs>`;
+ // región 1: muestreo fino con polígono por recorte
+ const poly=[];const N=200;
+ const inside=(a,c)=>w1*a+w2*c+b>=0;
+ // construir polígono con marching sobre borde del cuadrado y la línea
+ const corners=[[-.2,-.2],[1.2,-.2],[1.2,1.2],[-.2,1.2]];
+ for(let i=0;i<4;i++){const p=corners[i],q=corners[(i+1)%4];
+  if(inside(...p))poly.push(p);
+  const fp=w1*p[0]+w2*p[1]+b,fq=w1*q[0]+w2*q[1]+b;
+  if((fp>=0)!==(fq>=0)){const t=fp/(fp-fq);poly.push([p[0]+t*(q[0]-p[0]),p[1]+t*(q[1]-p[1])])}}
+ s+=`<path d="M${poly.map(([a,c])=>X(a).toFixed(1)+" "+Y(c).toFixed(1)).join("L")}Z" fill="${RED}" fill-opacity=".14"/>`;
+ // línea
+ let L;if(Math.abs(w2)>1e-9)L=[[-.2,-(w1*-.2+b)/w2],[1.2,-(w1*1.2+b)/w2]];else L=[[-b/w1,-.2],[-b/w1,1.2]];
+ s+=`<g clip-path="url(#c${id})"><line x1="${X(L[0][0])}" y1="${Y(L[0][1])}" x2="${X(L[1][0])}" y2="${Y(L[1][1])}" stroke="${INK}" stroke-width="3.5" stroke-dasharray="10 7"/></g>`;
+ s+=`<rect x="${X(-.2)}" y="${Y(1.2)}" width="${1.4*S}" height="${1.4*S}" fill="none" stroke="${INK}" stroke-opacity=".3" stroke-width="1.5"/>`;
+ pts.forEach(([a,c,v])=>{const pred=inside(a,c)?1:0;
+  s+=v?`<circle cx="${X(a)}" cy="${Y(c)}" r="19" fill="${RED}"/>`:`<circle cx="${X(a)}" cy="${Y(c)}" r="16" fill="${PAPER}" stroke="${INK}" stroke-width="5"/>`;
+});
+ document.getElementById(id).innerHTML=s;
+ return pts.filter(([a,c,v])=>(inside(a,c)?1:0)!==v).length;
+}
+const e=[plot("p1",1,1,-.5),plot("p2",1,1,-1.5),plot("p3",1,0,-.5)];
+console.log("errores",e.join(","));
+</script>
+</body></html>

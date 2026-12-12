@@ -1,19 +1,8 @@
-/* Barra superior común del curso y del laboratorio. Una sola web, una sola navegación.
-   Negra y translúcida, con la marca en Anton y las secciones en píldoras. */
 .ldr-top{position:sticky;top:0;z-index:40;height:62px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 22px;background:rgba(10,10,10,.78);backdrop-filter:blur(14px) saturate(1.4);color:#f4f4f2;border-bottom:1px solid rgba(255,255,255,.08)}
 .ldr-brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:#fff;font-family:'Anton',Impact,sans-serif;font-size:21px;letter-spacing:.02em;text-transform:uppercase;line-height:1;white-space:nowrap}
 .ldr-brand i{display:inline-block;width:10px;height:10px;border-radius:50%;background:#fff}
 .ldr-nav{display:flex;gap:4px;padding:4px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);border-radius:999px;overflow-x:auto;max-width:100%;min-width:0}
 .ldr-nav a{text-decoration:none;padding:7px 15px;border-radius:999px;font-family:'Inter',system-ui,sans-serif;font-size:14px;font-weight:500;color:#b9b9b4;white-space:nowrap;transition:background .2s,color .2s}
 .ldr-nav a:hover{background:rgba(255,255,255,.1);color:#fff}
-.ldr-nav a.on,.ldr-nav a[aria-current]{background:#fff;color:#0a0a0a}
-.ldr-nav .sep{width:1px;background:rgba(255,255,255,.12);margin:6px 4px}
-@media (max-width:720px){.banner .pista{display:none}.ldr-top{padding:0 12px}.ldr-nav a{padding:6px 10px;font-size:13px}}
-/* El curso lleva la barra fuera del contenedor .page */
-.page{padding-top:1rem}
-.banner.ciudad{min-height:480px}
-.banner.ciudad canvas.bg{cursor:grab}
-.banner .pista{position:absolute;right:1.2rem;bottom:1rem;z-index:1;font-size:.74rem;font-weight:500;color:#b9b9b4;background:rgba(10,10,10,.6);border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:.35rem .75rem;backdrop-filter:blur(6px)}
-.banner.ciudad .banner-inner{flex-direction:column;align-items:flex-start;gap:1.2rem;max-width:36rem}
-.banner.ciudad .lead{max-width:28rem;text-shadow:0 1px 10px rgba(10,10,10,.9)}
-.banner.ciudad::after{background:linear-gradient(90deg,rgba(10,10,10,.92) 0,rgba(10,10,10,.7) 30%,rgba(10,10,10,.25) 55%,rgba(10,10,10,0) 72%)}
+.ldr-nav a[aria-current]{background:#fff;color:#0a0a0a}
+@media (max-width:720px){.ldr-top{padding:0 12px}.ldr-nav a{padding:6px 10px;font-size:13px}}

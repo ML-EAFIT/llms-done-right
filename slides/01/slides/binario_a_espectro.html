@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../assets/katex/katex.min.css"><script src="../assets/katex/katex.min.js"></script><script src="../assets/neuron.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1600px;height:900px;overflow:hidden;font-family:'DejaVu Sans',sans-serif}
+.slide{position:relative;width:1600px;height:900px;overflow:hidden;background:#F3EDE2;color:#1A1A1A}
+.kicker{position:absolute;left:96px;top:70px;font-size:17px;letter-spacing:8px;font-weight:bold;color:#E63027}
+h1{position:absolute;left:92px;top:100px;font-family:Anton;font-weight:400;font-size:66px;line-height:1.05}
+h1 span{color:#E63027}
+.year{position:absolute;right:96px;top:122px;border:2px solid #1A1A1A;padding:8px 16px;font-size:17px}
+.lbl{font-family:Anton;font-size:20px;letter-spacing:2px;color:#E63027}
+.blk{border-top:6px solid #1A1A1A;padding-top:14px;margin-bottom:26px}
+.blk.red{border-top-color:#E63027}
+.eq{font-size:30px;margin-top:6px}
+.val{font-family:Anton;font-size:40px;line-height:1.1;margin-top:4px}
+.tag{display:inline-block;margin-top:6px;white-space:nowrap;padding:7px 14px;font-size:17px;font-weight:bold;letter-spacing:1px}
+.tag.bad{border:2px solid #E63027;color:#E63027}
+.tag.good{background:#1A1A1A;color:#F3EDE2}
+.ref{position:absolute;left:96px;bottom:24px;font-size:13px;color:#1A1A1A;opacity:.6}.ref b{font-weight:bold;letter-spacing:1px;margin-right:10px}
+.num{position:absolute;right:96px;bottom:22px;font-family:Anton;font-size:28px}
+
+</style></head><body><div class="slide">
+<div class="kicker">03 FUNCIONES DE ACTIVACIÓN</div>
+<h1>DE LO BINARIO <span>AL ESPECTRO</span></h1>
+
+<div style="position:absolute;left:96px;top:236px;width:680px" class="blk"><div class="lbl" style="color:#1A1A1A">ESCALÓN, DOS CAJAS</div><svg id="a" width="680" height="400" style="display:block"></svg></div>
+<div style="position:absolute;left:824px;top:236px;width:680px" class="blk red"><div class="lbl">SIGMOIDE, UNA ESCALA</div><svg id="b" width="680" height="400" style="display:block"></svg></div>
+<div style="position:absolute;left:96px;top:740px;width:1408px" class="blk red"><div style="display:flex;align-items:center;gap:40px">
+ <div class="lbl">LA SALIDA SE LEE COMO PROBABILIDAD</div>
+ <div class="eq" style="font-size:32px;margin:0" data-tex="P(y = 1 \mid x) = \sigma(z)"></div></div></div>
+
+<div class="num">32</div>
+</div>
+<script>
+document.querySelectorAll('[data-tex]').forEach(e=>katex.render(e.dataset.tex,e,{throwOnError:false}));
+
+const zs=[-5,-3.2,-1.7,-0.7,0.6,1.4,2.6,4.6],cls=[0,0,0,0,1,1,1,1];
+const sg=z=>1/(1+Math.exp(-z));
+function lens(id,f,spec){
+ const W=680,X=z=>40+(z+6)/12*(W-80),Yt=70,Yb=300,B0=150,B1=W-150,XB=v=>B0+v*(B1-B0);
+ let s="";
+ s+=`<text x="${W/2}" y="24" text-anchor="middle" font-family="Anton" font-size="18" letter-spacing="2" fill="${INK}" fill-opacity=".6">PUNTAJE z</text>`;
+ s+=`<line x1="30" y1="${Yt}" x2="${W-40}" y2="${Yt}" stroke="${INK}" stroke-width="3"/><path d="M${W-28} ${Yt} l-14 -8 l0 16 z" fill="${INK}"/>`;
+ [-6,-3,0,3,6].forEach(z=>s+=`<text x="${X(z)}" y="${Yt-16}" text-anchor="middle" font-family="DejaVu Sans" font-size="15" fill="${INK}" fill-opacity=".55">${z<0?"−"+(-z):z}</text>`);
+ // barra
+ s+=`<defs><linearGradient id="gr${id}"><stop offset="0" stop-color="${PAPER}"/><stop offset="1" stop-color="${RED}"/></linearGradient></defs>`;
+ s+=`<rect x="${B0}" y="${Yb}" width="${B1-B0}" height="22" fill="url(#gr${id})" stroke="${INK}" stroke-width="2"/>`;
+ s+=`<text x="${B0-14}" y="${Yb+18}" text-anchor="end" font-family="Anton" font-size="24" fill="${INK}">0</text><text x="${B1+14}" y="${Yb+18}" font-family="Anton" font-size="24" fill="${RED}">1</text>`;
+ const pile={0:0,1:0};
+ zs.forEach((z,i)=>{const v=f(z),xt=X(z);let xb=XB(v);
+  if(!spec){const k=pile[v]++;xb=XB(v)+(v?-1:1)*(10+(v?3-k:k)*16)}
+  s+=`<path d="M${xt} ${Yt+10} C ${xt} ${Yt+120}, ${xb} ${Yb-110}, ${xb} ${Yb-14}" fill="none" stroke="${INK}" stroke-opacity=".45" stroke-width="1.8"/>`;
+  s+=cls[i]?`<circle cx="${xt}" cy="${Yt}" r="10" fill="${RED}"/>`:`<circle cx="${xt}" cy="${Yt}" r="8" fill="${PAPER}" stroke="${INK}" stroke-width="3.5"/>`;
+  s+=cls[i]?`<circle cx="${xb}" cy="${Yb-8}" r="7" fill="${RED}"/>`:`<circle cx="${xb}" cy="${Yb-8}" r="6" fill="${PAPER}" stroke="${INK}" stroke-width="3"/>`;
+ });
+ if(spec){[[0.15,"15 %"],[0.5,"50 %"],[0.8,"80 %"]].forEach(([v,t])=>{const x=XB(v);
+  s+=`<line x1="${x}" y1="${Yb-2}" x2="${x}" y2="${Yb+34}" stroke="${INK}" stroke-width="2"/><text x="${x}" y="${Yb+64}" text-anchor="middle" font-family="Anton" font-size="24" fill="${v>0.5?RED:INK}">${t}</text>`})}
+ else{s+=`<text x="${B0}" y="${Yb+64}" text-anchor="middle" font-family="Anton" font-size="24" fill="${INK}">NO</text><text x="${B1}" y="${Yb+64}" text-anchor="middle" font-family="Anton" font-size="24" fill="${RED}">SÍ</text>`}
+ document.getElementById(id).innerHTML=s}
+lens("a",z=>z>=0?1:0,false);lens("b",sg,true);
+</script>
+</body></html>

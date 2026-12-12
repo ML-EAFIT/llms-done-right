@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../assets/katex/katex.min.css"><script src="../assets/katex/katex.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1600px;height:900px;overflow:hidden;font-family:'DejaVu Sans',sans-serif}
+.slide{position:relative;width:1600px;height:900px;overflow:hidden;background:#E63027}
+.t{position:absolute;white-space:nowrap}
+.left{position:absolute;left:0;top:0;width:680px;height:900px;background:#F3EDE2;overflow:hidden}
+.left img{position:absolute;left:-30px;top:-20px;width:740px;height:940px;object-fit:cover}
+.tag{position:absolute;left:0;right:0;bottom:0;height:80px;background:#141414;display:flex;align-items:center;padding:0 48px;font-size:15px;letter-spacing:1px;color:#E63027}
+.right{position:absolute;left:780px;top:0;width:720px;height:900px;display:flex;flex-direction:column;justify-content:center}
+.kicker{font-size:18px;letter-spacing:10px;font-weight:bold;color:#1A1A1A}
+h1{font-family:Anton;font-weight:400;font-size:76px;line-height:1;color:#fff;margin:18px 0 44px}
+h1 span{color:#1A1A1A}
+.it{display:flex;gap:28px;align-items:flex-start;padding:12px 0;border-top:2px solid rgba(26,26,26,.18)}
+.it:last-child{border-bottom:2px solid rgba(26,26,26,.18)}
+.n{font-family:Anton;font-size:36px;line-height:1;color:#1A1A1A;min-width:62px}
+.tt{font-family:Anton;font-size:29px;line-height:1.05;color:#fff;letter-spacing:.5px}
+.d{font-size:18px;color:#1A1A1A;margin-top:6px}
+.num{position:absolute;right:96px;bottom:48px;font-family:Anton;font-size:28px;color:#1A1A1A}
+.it{opacity:.5}.it .d{display:none}.it .tt{font-size:34px}.it .n{font-size:34px}.it{padding:11px 0}
+.it.on{opacity:1}.it.on .d{display:none}.it.on .tt{font-size:44px}.it.on .n{color:#fff}
+.right .kicker{margin-bottom:0}.right h1{font-size:64px;margin:14px 0 22px}
+</style></head><body><div class="slide">
+
+<div class="t" style="left:1180px;top:775px;font-size:18px;color:#1A1A1A;opacity:.28" data-tex="x + \mathcal{F}(x)"></div>
+<div class="t" style="left:1180px;top:820px;font-size:17px;color:#1A1A1A;opacity:.26" data-tex="h_t = \tanh\!\left(W_h h_{t-1} + W_x x_t\right)"></div>
+<div class="t" style="left:1440px;top:560px;font-size:200px;color:#1A1A1A;opacity:.06" data-tex="\nabla"></div>
+
+<div class="t" style="left:1130px;top:36px;font-size:17px;color:#1A1A1A;opacity:.24;transform:rotate(-2deg)" data-tex="(f * g)[i,j] = \sum_{m,n} f[m,n]\,g[i-m,\,j-n]"></div>
+<div class="t" style="left:780px;top:36px;font-size:17px;color:#1A1A1A;opacity:.24" data-tex="w \leftarrow w + \eta\,(t-y)\,x"></div>
+<div class="t" style="left:780px;top:790px;font-size:17px;color:#1A1A1A;opacity:.26" data-tex="c_t = f_t \odot c_{t-1} + i_t \odot \tilde c_t"></div>
+<div class="t" style="left:780px;top:838px;font-size:16px;color:#1A1A1A;opacity:.22" data-tex="\mathrm{softmax}\!\left(\frac{QK^{\top}}{\sqrt{d_k}}\right)V"></div>
+<div class="left">
+ <img src="../assets/img/cajal2_ink.png">
+</div>
+
+<div class="right">
+ <div class="kicker">LLMS DONE RIGHT</div>
+ <h1>TEMARIO DE <span>LA SESIÓN</span></h1>
+ <div class="it"><span class="n">01</span><div><div class="tt">LA NEURONA ARTIFICIAL</div><div class="d">McCulloch y Pitts, el perceptrón y el XOR</div></div></div>
+ <div class="it"><span class="n">02</span><div><div class="tt">BACKPROPAGATION</div><div class="d">Asignación de crédito y grafo de cómputo</div></div></div>
+ <div class="it"><span class="n">03</span><div><div class="tt">FUNCIONES DE ACTIVACIÓN</div><div class="d">Doblar el espacio para separar</div></div></div>
+ <div class="it on"><span class="n">04</span><div><div class="tt">EL GRADIENTE SE DESVANECE</div><div class="d">Y las técnicas que lo resuelven</div></div></div>
+ <div class="it"><span class="n">05</span><div><div class="tt">APROXIMACIÓN UNIVERSAL</div><div class="d">Lo que el teorema dice y lo que no</div></div></div>
+ <div class="it"><span class="n">06</span><div><div class="tt">SÍNTESIS</div><div class="d">Los tres avances y lo que viene</div></div></div>
+</div>
+<div class="num">00</div>
+</div>
+<script>document.querySelectorAll('[data-tex]').forEach(e=>katex.render(e.dataset.tex,e,{throwOnError:false}))</script>
+</body></html>

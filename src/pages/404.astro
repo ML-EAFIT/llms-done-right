@@ -1,24 +1,21 @@
 ---
+import '@/styles/course.css';
 import Banner from '@/components/Banner.astro';
-import Pie from '@/components/Pie.astro';
+import Footer from '@/components/Footer.astro';
 import Post from '@/components/Post.astro';
-import Curso from '@/layouts/Curso.astro';
+import Layout from '@/layouts/Layout.astro';
 import { url } from '@/lib/url';
 ---
 
-<Curso title="Página no encontrada. LLMs Done Right" description="Esta dirección no existe en el curso.">
-	<Banner antetitulo="LLMs Done Right" lineas={['No está']} />
-	<div class="grid single">
-		<main class="feed">
-			<Post titulo="404">
-				<div class="prose">
-					<p>
-						Esta dirección no existe. Las clases están en la <a href={url()}>portada</a>, y la ciudad 3D y las
-						referencias en la barra de arriba.
-					</p>
-				</div>
-			</Post>
-		</main>
-	</div>
-	<Pie />
-</Curso>
+<Layout title="Página no encontrada. LLMs Done Right" description="Esta dirección no existe en el curso.">
+	<Banner kicker="LLMs Done Right" title="No está" />
+	<main class="feed">
+		<Post title="404">
+			<p class="prose">
+				Esta dirección no existe. Las clases están en la <a href={url()}>portada</a>, y la ciudad 3D y las
+				referencias en la barra de arriba.
+			</p>
+		</Post>
+	</main>
+	<Footer />
+</Layout>

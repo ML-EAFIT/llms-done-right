@@ -1,75 +1,49 @@
 ---
-// Referencias del curso. Las de cada clase vienen de src/clases/0X/Referencias.astro y los cursos de
-// referencia de FUENTES en src/data/curso.ts. Cada clase lleva el color de sus diapositivas.
-import Banner from '@/components/Banner.astro';
-import Enlace from '@/components/Enlace.astro';
-import Pie from '@/components/Pie.astro';
-import Post from '@/components/Post.astro';
-import { CLASES } from '@/data/clases';
-import { FUENTES, GALERIA_RASCHKA } from '@/data/curso';
-import Curso from '@/layouts/Curso.astro';
-import { estiloClase } from '@/lib/color';
+import '@/styles/course.css';
 import type { AstroComponentFactory } from 'astro/runtime/server/index.js';
+import Banner from '@/components/Banner.astro';
+import Footer from '@/components/Footer.astro';
+import Post from '@/components/Post.astro';
+import { RASCHKA_GALLERY } from '@/data/course';
+import { LESSONS } from '@/data/lessons';
+import Layout from '@/layouts/Layout.astro';
+import { accentStyle } from '@/lib/color';
 
-const componentes = import.meta.glob<{ default: AstroComponentFactory }>('/src/clases/*/Referencias.astro', {
+const components = import.meta.glob<{ default: AstroComponentFactory }>('/src/lessons/*/References.astro', {
 	eager: true,
 });
-const fuentes = import.meta.glob<string>('/src/clases/*/Referencias.astro', {
+const sources = import.meta.glob<string>('/src/lessons/*/References.astro', {
 	eager: true,
 	query: '?raw',
 	import: 'default',
 });
-const porClase = CLASES.map((c) => {
-	const ruta = `/src/clases/${c.num}/Referencias.astro`;
-	return {
-		clase: c,
-		Referencias: componentes[ruta].default,
-		total: (fuentes[ruta].match(/<li>/g) ?? []).length,
-	};
+const lessons = LESSONS.map((lesson) => {
+	const path = `/src/lessons/${lesson.num}/References.astro`;
+	return { lesson, References: components[path].default, total: sources[path].match(/<li>/g)?.length ?? 0 };
 });
 ---
 
-<Curso
+<Layout
 	title="Referencias. LLMs Done Right"
-	description="Los papers citados en las clases de LLMs Done Right y los cursos en los que se apoya."
-	seccion="referencias"
+	description="Los papers y libros citados en las clases de LLMs Done Right."
+	section="references"
 >
-	<Banner antetitulo="LLMs Done Right" lineas={['Referencias']} />
-
-	<div class="grid single">
-		<main class="feed">
-			{porClase.map(({ clase, Referencias, total }) => (
-				<div style={estiloClase(clase.color)}>
-					<Post titulo={clase.nombre}>
-						<span class="post-date" slot="fecha">
-							{total} referencias
-						</span>
-						<span class="clase-num">Clase {clase.num}</span>
-						<ol class="refs">
-							<Referencias />
-						</ol>
+	<Banner kicker="LLMs Done Right" title="Referencias" />
+	<main class="feed">
+		{
+			lessons.map(({ lesson, References, total }) => (
+				<div style={accentStyle(lesson.color)}>
+					<Post title={lesson.name}>
+						<span class="post-date" slot="meta">{total} referencias</span>
+						<span class="lesson-num">Clase {lesson.num}</span>
+						<ol class="refs"><References /></ol>
 					</Post>
 				</div>
-			))}
-
-			<Post titulo="Cursos en los que se apoya">
-				<span class="post-date" slot="fecha">
-					{FUENTES.length} fuentes
-				</span>
-				<ol class="refs">
-					{FUENTES.map((f) => (
-						<li>
-							<span>
-								{f.autores}. <Enlace href={f.href}>{f.titulo}</Enlace>. {f.uso}
-							</span>
-						</li>
-					))}
-				</ol>
-			</Post>
-		</main>
-	</div>
-
-	<Pie>
-		Datos de modelos de la <Enlace href={GALERIA_RASCHKA}>LLM Architecture Gallery</Enlace> de Sebastian Raschka
-	</Pie>
-</Curso>
+			))
+		}
+	</main>
+	<Footer>
+		Datos de modelos de la <a href={RASCHKA_GALLERY} target="_blank" rel="noopener">LLM Architecture Gallery</a> de
+		Sebastian Raschka
+	</Footer>
+</Layout>

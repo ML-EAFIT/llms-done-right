@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../assets/katex/katex.min.css"><script src="../assets/katex/katex.min.js"></script><script src="../assets/neuron.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1600px;height:900px;overflow:hidden;font-family:'DejaVu Sans',sans-serif}
+.slide{position:relative;width:1600px;height:900px;overflow:hidden;background:#F3EDE2;color:#1A1A1A}
+.kicker{position:absolute;left:96px;top:70px;font-size:17px;letter-spacing:8px;font-weight:bold;color:#E63027}
+h1{position:absolute;left:92px;top:100px;font-family:Anton;font-weight:400;font-size:66px;line-height:1.05}
+h1 span{color:#E63027}
+.year{position:absolute;right:96px;top:122px;border:2px solid #1A1A1A;padding:8px 16px;font-size:17px}
+.lbl{font-family:Anton;font-size:20px;letter-spacing:2px;color:#E63027}
+.blk{border-top:6px solid #1A1A1A;padding-top:14px;margin-bottom:26px}
+.blk.red{border-top-color:#E63027}
+.eq{font-size:30px;margin-top:6px}
+.val{font-family:Anton;font-size:40px;line-height:1.1;margin-top:4px}
+.tag{display:inline-block;margin-top:6px;white-space:nowrap;padding:7px 14px;font-size:17px;font-weight:bold;letter-spacing:1px}
+.tag.bad{border:2px solid #E63027;color:#E63027}
+.tag.good{background:#1A1A1A;color:#F3EDE2}
+.ref{position:absolute;left:96px;bottom:24px;font-size:13px;color:#1A1A1A;opacity:.6}.ref b{font-weight:bold;letter-spacing:1px;margin-right:10px}
+.num{position:absolute;right:96px;bottom:22px;font-family:Anton;font-size:28px}
+
+</style></head><body><div class="slide">
+<div class="kicker">03 FUNCIONES DE ACTIVACIÓN</div>
+<h1><span>ESCALÓN</span></h1>
+
+<div class="year">McCulloch y Pitts, 1943</div>
+<div style="position:absolute;left:96px;top:240px;width:820px" class="blk"><svg id="p" width="820" height="520" style="display:block"></svg></div>
+<div style="position:absolute;left:980px;top:240px;width:524px;height:540px;display:flex;flex-direction:column;justify-content:space-between">
+ <div class="blk"><div class="lbl">FUNCIÓN</div><div class="eq" data-tex="\mathrm{step}(z)=\begin{cases}1 & z \ge 0\\ 0 & z<0\end{cases}"></div></div>
+ <div class="blk red"><div class="lbl">DERIVADA</div><div class="eq" data-tex="\mathrm{step}'(z) = 0"></div></div>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:-26px">
+  <div class="blk"><div class="lbl" style="color:#1A1A1A">RANGO</div><div class="val" data-tex="\{0,\,1\}" style="font-family:inherit;font-size:30px"></div></div>
+  <div class="blk"><div class="lbl" style="color:#1A1A1A">DERIVADA MÁXIMA</div><div class="val" style="color:#E63027">0</div></div>
+ </div>
+ 
+</div>
+<div style="position:absolute;left:96px;top:790px;display:flex;gap:34px;font-size:17px;align-items:center">
+ <span style="display:flex;align-items:center;gap:10px"><svg width="36" height="10"><line x1="0" y1="5" x2="36" y2="5" stroke="#1A1A1A" stroke-width="4"/></svg>Función</span>
+ <span style="display:flex;align-items:center;gap:10px"><svg width="36" height="10"><line x1="0" y1="5" x2="36" y2="5" stroke="#E63027" stroke-width="3" stroke-dasharray="6 5"/></svg>Derivada</span>
+ 
+</div>
+<div class="num">28</div>
+</div>
+<script>
+document.querySelectorAll('[data-tex]').forEach(e=>katex.render(e.dataset.tex,e,{throwOnError:false}));
+
+const f=z=>z>=0?1:0,d=z=>0,lo=-0.4,hi=1.4,zx=5,W=820,H=520,X=z=>W/2+z*(W/2-20)/zx,Y=v=>H-20-(v-lo)/(hi-lo)*(H-40);let s="";
+
+
+for(let z=-Math.floor(zx);z<=Math.floor(zx);z++)s+=`<text x="${X(z)}" y="${Y(0)+22}" text-anchor="middle" font-family="DejaVu Sans" font-size="14" fill="${INK}" fill-opacity=".5">${z}</text>`;
+s+=`<line x1="0" y1="${Y(0)}" x2="${W}" y2="${Y(0)}" stroke="${INK}" stroke-opacity=".4"/><line x1="${X(0)}" y1="0" x2="${X(0)}" y2="${H}" stroke="${INK}" stroke-opacity=".4"/>`;
+[1,-1].forEach(v=>{if(v>lo&&v<hi)s+=`<line x1="0" y1="${Y(v)}" x2="${W}" y2="${Y(v)}" stroke="${INK}" stroke-opacity=".08"/><text x="${X(0)-10}" y="${Y(v)+5}" text-anchor="end" font-family="DejaVu Sans" font-size="14" fill="${INK}" fill-opacity=".5">${v}</text>`});
+const path=g=>{let p="",prev=null;for(let i=0;i<=600;i++){const z=-zx+i*2*zx/600,pt=[X(z),Y(g(z))];p+=(prev&&Math.abs(pt[1]-prev[1])>60?"M":(i?"L":"M"))+pt[0].toFixed(1)+" "+pt[1].toFixed(1);prev=pt}return p};
+s+=`<path d="${path(d)}" fill="none" stroke="${RED}" stroke-width="4" stroke-dasharray="9 6"/>`;
+s+=`<path d="${path(f)}" fill="none" stroke="${INK}" stroke-width="5.5"/>`;
+document.getElementById("p").innerHTML=s;
+</script>
+</body></html>

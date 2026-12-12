@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../assets/katex/katex.min.css"><script src="../assets/katex/katex.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1600px;height:900px;overflow:hidden;font-family:'DejaVu Sans',sans-serif}
+.slide{position:relative;width:1600px;height:900px;overflow:hidden;background:#F3EDE2;color:#1A1A1A}
+.t{position:absolute;white-space:nowrap;color:#1A1A1A}
+.kicker{position:absolute;left:96px;top:70px;font-size:17px;letter-spacing:8px;font-weight:bold;color:#E63027}
+h1{position:absolute;left:92px;top:100px;font-family:Anton;font-weight:400;font-size:66px;line-height:1.05}
+h1 span{color:#E63027}
+.people{position:absolute;left:96px;top:225px;width:360px}
+.ph{width:360px;height:379px;border:3px solid #1A1A1A;padding:8px;background:#F3EDE2}.ph img{width:100%;height:100%;display:block;object-fit:cover}
+.people .nm{margin-top:18px;font-size:26px}.people .rl{font-size:16px;line-height:1.4}
+.p{display:flex;gap:18px;align-items:center;margin-bottom:34px}
+.frame{width:130px;height:160px;border:3px solid #1A1A1A;background:#EDE4D3;position:relative;flex:none;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
+.frame:after{content:"";position:absolute;inset:6px;border:1px solid rgba(26,26,26,.35)}
+.frame small{position:absolute;bottom:10px;left:0;right:0;text-align:center;font-size:11px;letter-spacing:2px;color:#1A1A1A;opacity:.55}
+.nm{font-family:Anton;font-size:28px;line-height:1.05}
+.rl{font-size:15px;margin-top:6px;line-height:1.35}
+.h{font-family:Anton;font-size:22px;letter-spacing:2px;color:#E63027;margin-bottom:12px;line-height:1;margin-top:-2px}
+.right{position:absolute;left:1190px;top:228px;width:314px}
+.gate{display:flex;align-items:center;gap:14px;border-top:2px solid rgba(26,26,26,.15);padding:12px 0}
+.gate b{font-family:Anton;font-weight:400;font-size:30px;width:74px}
+.gate span{font-size:18px;width:120px}.gate .u{color:#E63027;font-weight:bold}
+.no{margin-top:26px;background:#1A1A1A;color:#F3EDE2;padding:20px 22px;font-size:20px;line-height:1.35}
+.no div{font-family:Anton;color:#E63027;font-size:20px;letter-spacing:2px;margin-bottom:6px}
+.ref{position:absolute;left:96px;bottom:24px;font-size:13px;color:#1A1A1A;opacity:.6}.ref b{font-weight:bold;letter-spacing:1px}
+.num{position:absolute;right:96px;bottom:22px;font-family:Anton;font-size:28px}
+</style></head><body><div class="slide">
+
+
+
+<div class="kicker">01 LA NEURONA ARTIFICIAL</div>
+<h1><span>1943.</span> EL MODELO DE McCULLOCH Y PITTS</h1>
+
+<div class="people">
+ <div class="ph"><img src="../assets/img/foto_tinta.png"></div>
+ <div class="nm">WARREN McCULLOCH<br>Y WALTER PITTS</div>
+ <div class="rl">Un neurofisiólogo y un lógico que quisieron describir el cerebro como un circuito.</div>
+</div>
+
+<svg id="d" style="position:absolute;left:530px;top:228px" width="975" height="510" overflow="visible"></svg>
+
+
+<div class="ref"><b style="margin-right:10px">Lectura</b>McCulloch, W. S. y Pitts, W. (1943). A logical calculus of the ideas immanent in nervous activity. <i>Bulletin of Mathematical Biophysics</i>, 5, 115–133.</div>
+<div class="num">04</div>
+</div>
+<script>
+document.querySelectorAll('[data-tex]').forEach(e=>katex.render(e.dataset.tex,e,{throwOnError:false}));
+const K="#1A1A1A",R="#E63027";let s="";
+const txt=(x,y,t,o)=>s+=`<text x="${x}" y="${y}" ${o||''}>${t}</text>`;
+// columnas
+const C1=110,C2=320,C3=590,C4=885;
+s+=`<g font-family="Anton" font-size="20" letter-spacing="4" text-anchor="middle"><text transform="translate(14 95) rotate(-90)" fill="${R}">NEURONA</text><text transform="translate(14 410) rotate(-90)" fill="${K}">CIRCUITO</text></g>`;
+let seed=9;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+function br(x,y,a,l,w,d){const ex=x+Math.cos(a)*l,ey=y+Math.sin(a)*l,mx=x+Math.cos(a+(rnd()-.5)*.4)*l*.5,my=y+Math.sin(a+(rnd()-.5)*.4)*l*.5;
+s+=`<path d="M${x.toFixed(1)} ${y.toFixed(1)}Q${mx.toFixed(1)} ${my.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}" stroke="${K}" stroke-width="${w.toFixed(2)}" fill="none" stroke-linecap="round"/>`;
+if(d>0){br(ex,ey,a-.38,l*.62,w*.62,d-1);br(ex,ey,a+.38,l*.62,w*.62,d-1)}else s+=`<circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="2" fill="${K}"/>`}
+const sy=95,dy=[40,95,150];
+dy.forEach(ty=>{s+=`<path d="M${C3-34} ${sy}C${C3-120} ${sy} ${C2+90} ${ty} ${C2} ${ty}" stroke="${K}" stroke-width="5.5" fill="none" stroke-linecap="round"/>`;
+s+=`<path d="M${C2} ${ty}C${C2-80} ${ty} ${C1+80} ${ty+(ty-sy)*.35} ${C1+40} ${ty+(ty-sy)*.35}" stroke="${K}" stroke-width="3.4" fill="none" stroke-linecap="round"/>`;
+br(C1+40,ty+(ty-sy)*.35,Math.PI+(ty-sy)/160,40,2.4,2)});
+[2.2,4.1,1.9,4.4].forEach(a=>br(C3+Math.cos(a)*30,sy+Math.sin(a)*26,a,48,2.6,2));
+dy.forEach(y=>s+=`<circle cx="${C2}" cy="${y}" r="9" fill="${R}" stroke="${K}" stroke-width="2"/>`);
+s+=`<path d="M${C3+34} ${sy}C${C3+120} ${sy-10} ${C4-140} ${sy+10} ${C4} ${sy}" stroke="${K}" stroke-width="4.5" fill="none"/>`;
+for(let i=0;i<5;i++)s+=`<rect x="${C3+62+i*50}" y="${sy-8}" width="38" height="16" rx="8" fill="#F3EDE2" stroke="${K}" stroke-width="2.2"/>`;
+[-.75,-.25,.25,.75].forEach(a=>br(C4,sy,a,40,2.6,1));
+s+=`<ellipse cx="${C3}" cy="${sy}" rx="36" ry="31" fill="#F3EDE2" stroke="${K}" stroke-width="3.2"/><circle cx="${C3+3}" cy="${sy-2}" r="14" fill="${R}" stroke="${K}" stroke-width="2"/><circle cx="${C3+7}" cy="${sy-6}" r="4" fill="${K}"/>`;
+// circuito
+const cy=410,ys=[340,410,480],ent=C3-50;
+ys.forEach((y,i)=>{const yE=cy+(y-cy)*.3,f=(C2-C1)/(ent-C1),yW=y+(yE-y)*f;
+s+=`<line x1="${C1}" y1="${y}" x2="${ent}" y2="${yE}" stroke="${K}" stroke-width="3.2"/><circle cx="${C1}" cy="${y}" r="21" fill="#F3EDE2" stroke="${K}" stroke-width="3"/><text x="${C1}" y="${y+7}" text-anchor="middle" font-family="DejaVu Serif" font-style="italic" font-size="20" fill="${K}">x${['₁','₂','₃'][i]}</text>`;
+s+=`<rect x="${C2-28}" y="${(yW-16).toFixed(1)}" width="56" height="32" fill="${R}"/><text x="${C2}" y="${(yW+7).toFixed(1)}" text-anchor="middle" font-family="DejaVu Serif" font-style="italic" font-size="19" fill="#fff">w${['₁','₂','₃'][i]}</text>`});
+s+=`<circle cx="${C3}" cy="${cy}" r="56" fill="#F3EDE2" stroke="${K}" stroke-width="4"/><text x="${C3}" y="${cy+11}" text-anchor="middle" font-family="DejaVu Serif" font-size="32" fill="${K}">Σ ≥ θ</text>`;
+s+=`<line x1="${C3+56}" y1="${cy}" x2="${C4-80}" y2="${cy}" stroke="${K}" stroke-width="4"/><path d="M${C4-94} ${cy-11}L${C4-74} ${cy}L${C4-94} ${cy+11}" fill="${K}"/>`;
+s+=`<rect x="${C4-70}" y="${cy-32}" width="140" height="64" fill="${K}"/><text x="${C4}" y="${cy+8}" text-anchor="middle" font-family="DejaVu Serif" font-style="italic" font-size="24" fill="#F3EDE2">y ∈ {0,1}</text>`;
+[[C1,"dendritas","entradas"],[C2,"sinapsis ±","pesos ±"],[C3,"soma","suma y umbral"],[C4,"axón","salida 0 o 1"]].forEach(([x,a,b])=>{
+s+=`<line x1="${x}" y1="${x==C3?190:(x==C1?170:200)}" x2="${x}" y2="226" stroke="${R}" stroke-width="2" stroke-dasharray="5 5"/><line x1="${x}" y1="288" x2="${x}" y2="${x==C3?350:(x==C4?374:(x==C1?315:342))}" stroke="${R}" stroke-width="2" stroke-dasharray="5 5"/>`;
+s+=`<text x="${x}" y="252" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="20" fill="${R}">${a}</text><text x="${x}" y="277" text-anchor="middle" font-family="DejaVu Sans" font-size="19" fill="${K}">${b}</text>`});
+document.getElementById("d").innerHTML=s;
+</script>
+</body></html>
