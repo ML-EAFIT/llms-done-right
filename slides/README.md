@@ -4,7 +4,7 @@ Editable source of the decks of «LLMs Done Right», by Jerónimo Hoyos Botero. 
 
 ## Layout
 
-Both lessons follow the same layout. Only `slides/` and the build files are needed to make the deck. The other folders keep the history.
+Both lessons follow the same layout.
 
 ```
 slides/
@@ -18,24 +18,15 @@ slides/
 │   │   ├── katex/         Math
 │   │   ├── neuron.js      Shared drawing code
 │   │   └── img/           Photos and Cajal drawings
-│   ├── drafts/            Slides left out of the deck
-│   ├── generators/        The Python that first wrote some slides, with its data
-│   │   ├── data/          Simulations (JSON and PKL)
-│   │   └── session/       Generators of the slides redone later
-│   ├── exports/           GIFs, 3D renders and old screenshots
 │   └── build/             Output of build.py (ignored by git)
 └── 02/                    Lesson 2, in progress
-    ├── slides/            portada.html and temario.html
-    ├── generators/        gen_verde.py and gen_temario_verde.py write them
-    ├── exports/           PNG and PDF of the cover and PNG of the outline
-    └── proposals/         Other covers that were tried
+    └── slides/            portada.html and temario.html
 ```
 
 ## Editing a slide
 
 1. Open the file in `01/slides/` in the browser. It works on its own because the paths to `../assets/` are relative.
 2. To add, remove or move a slide, edit the list in `order.py`. A file in `slides/` that is not listed there does not go into the deck.
-3. To bring back a draft, move it from `drafts/` to `slides/` and add it to `order.py`.
 
 The page number and the section kicker are written by `build.py`, so they do not need to be right in the source.
 
@@ -49,8 +40,6 @@ python build.py
 ```
 
 It leaves in `01/build/` the numbered HTML of each page, a PNG per page in `png/` and the whole deck in `slides.pdf`.
-
-The scripts in `generators/` are kept as a record. They carry paths from the machine where they were made (`/home/claude/...`) and read their data from the folder they run in, so they need changes before running again. They also need `numpy`, `matplotlib` and `Pillow`.
 
 ## Publishing a PDF on the site
 
